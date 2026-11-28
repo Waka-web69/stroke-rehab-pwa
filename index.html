@@ -130,27 +130,38 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI'
 .nihss-btn.selected{background:var(--blue);border-color:var(--blue);color:#fff}
 .nihss-severity{margin-top:8px;font-size:.78rem;padding:6px 10px;
   border-radius:8px;font-weight:600;display:none}
-.nihss-total{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
-  gap:8px;background:var(--navy,#1e3a8a);color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:8px}
-.nihss-total b{font-size:1.25rem}
-.nihss-total small{font-size:.72rem;opacity:.85}
-.nihss-total button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);
-  border-radius:6px;padding:4px 8px;font-size:.72rem;cursor:pointer;font-family:inherit}
-.nihss-item{border:1.5px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:var(--white)}
-.nihss-item.done{border-color:#93c5fd;background:#f8fbff}
-.nihss-item-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-.nihss-item-title{font-size:.82rem;font-weight:800;color:var(--navy)}
-.nihss-item-score{font-size:.78rem;font-weight:800;color:var(--blue);white-space:nowrap}
-.nihss-item-hint{font-size:.68rem;color:var(--gray);margin:2px 0 6px;line-height:1.35}
-.nihss-opts{display:flex;flex-direction:column;gap:4px}
-.nihss-opt{display:flex;align-items:flex-start;gap:8px;text-align:left;border:1.5px solid var(--border);
-  border-radius:8px;padding:6px 8px;background:var(--white);cursor:pointer;font-family:inherit;
-  font-size:.76rem;line-height:1.35;transition:all .15s}
-.nihss-opt:hover{border-color:var(--blue2)}
-.nihss-opt .pt{flex:0 0 auto;min-width:26px;text-align:center;font-weight:800;border-radius:6px;
-  background:#eef2ff;color:var(--blue);padding:1px 4px}
-.nihss-opt.selected{background:var(--blue);border-color:var(--blue);color:#fff}
-.nihss-opt.selected .pt{background:#fff;color:var(--blue)}
+.ex-summary{position:sticky;top:0;z-index:5;background:var(--navy,#0f172a);color:#fff;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.ex-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ex-chip{background:rgba(255,255,255,.12);border-radius:8px;padding:4px 8px;min-width:64px}
+.ex-chip small{display:block;font-size:.62rem;opacity:.8}
+.ex-chip b{font-size:1.05rem}
+.ex-chip b i{font-size:.65rem;font-style:normal;opacity:.75}
+.ex-chip em{display:block;font-size:.6rem;font-style:normal;opacity:.75}
+.ex-chip.pending b{opacity:.5}
+.ex-sub{font-size:.66rem;margin-top:6px;opacity:.9;line-height:1.5}
+.ex-sub .pending{opacity:.6}
+.ex-sum-btns{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.ex-sum-btns button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:4px 8px;font-size:.7rem;cursor:pointer;font-family:inherit}
+.ex-dom{margin-bottom:8px}
+.ex-dom-title,.ex-dom>summary{font-size:.85rem;font-weight:800;color:var(--navy);padding:6px 2px}
+.ex-dom>summary{cursor:pointer;background:var(--light,#f1f5f9);border-radius:8px;padding:10px;list-style-position:inside}
+.ex-dom[open]>summary{margin-bottom:6px}
+.ex-dc{font-size:.7rem;font-weight:700;color:var(--gray);margin-left:6px}
+.ex-dc.all{color:#15803d}
+.ex-item{border:1.5px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:var(--white)}
+.ex-item.done{border-color:#93c5fd;background:#f8fbff}
+.ex-item-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.ex-item-title{font-size:.82rem;font-weight:800;color:var(--navy)}
+.ex-item-score{font-size:.74rem;font-weight:800;color:var(--blue);white-space:nowrap}
+.ex-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.ex-tags span{font-size:.58rem;font-weight:700;background:#ede9fe;color:#5b21b6;border-radius:4px;padding:0 5px}
+.ex-item-hint{font-size:.68rem;color:var(--gray);margin:3px 0 6px;line-height:1.35}
+.ex-opts{display:flex;flex-direction:column;gap:4px}
+.ex-opt{display:flex;align-items:flex-start;gap:8px;text-align:left;border:1.5px solid var(--border);border-radius:8px;padding:7px 8px;background:var(--white);cursor:pointer;font-family:inherit;font-size:.76rem;line-height:1.35;color:inherit;transition:all .15s}
+.ex-opt:hover{border-color:var(--blue2)}
+.ex-opt .pt{flex:0 0 auto;min-width:28px;text-align:center;font-weight:800;border-radius:6px;background:#eef2ff;color:var(--blue);padding:1px 4px}
+.ex-opt.selected{background:var(--blue);border-color:var(--blue);color:#fff}
+.ex-opt.selected .pt{background:#fff;color:var(--blue)}
 .comorbidity-list{display:flex;flex-wrap:wrap;gap:8px}
 .comorbidity-item{display:flex;align-items:center;gap:5px;
   font-size:.8rem;cursor:pointer;padding:6px 10px;border:1.5px solid var(--border);
@@ -406,22 +417,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI'
       <h2>③ 初期評価・重症度</h2>
       <div class="hint" id="sev-hint">先に①病型を選んでください</div>
 
-      <!-- 脳梗塞：NIHSS -->
-      <div class="sev-block" id="sev-infarct">
-        <div class="form-row">
-          <label>NIHSS（入院時）— 項目ごとに評価して選択</label>
-          <div class="nihss-total" id="nihss-total"></div>
-          <div id="nihss-items"></div>
-          <div class="nihss-severity" id="nihss-severity"></div>
-        </div>
+      <!-- 観察項目（病型ごとに NIHSS／GCS・JCS／WFNS を自動計算） -->
+      <div id="setup-exam-wrap" style="display:none">
+        <div class="hint" style="padding-top:0">観察した結果を選ぶと、NIHSS・GCS・JCS などが自動で計算されます</div>
+        <div class="ex-summary" id="setup-exam-summary"></div>
+        <div id="setup-exam"></div>
       </div>
 
-      <!-- 脳出血：GCS・血腫量・脳室穿破 -->
+      <!-- 脳梗塞 -->
+      <div class="sev-block" id="sev-infarct">
+        <div class="nihss-severity" id="nihss-severity"></div>
+      </div>
+
+      <!-- 脳出血：血腫量・脳室穿破 -->
       <div class="sev-block" id="sev-ich">
-        <div class="form-row">
-          <label>GCS（入院時）</label>
-          <div class="nihss-grid" id="gcs-grid"></div>
-        </div>
         <div class="form-row">
           <label>血腫量（任意・mL）</label>
           <input type="number" id="ich-volume" min="0" step="1" placeholder="例：15" oninput="updateIchSeverity()">
@@ -432,12 +441,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI'
         <div class="nihss-severity" id="ich-severity"></div>
       </div>
 
-      <!-- くも膜下出血：WFNS・修正Fisher -->
+      <!-- くも膜下出血：修正Fisher -->
       <div class="sev-block" id="sev-sah">
-        <div class="form-row">
-          <label>WFNS グレード（入院時）</label>
-          <div class="wfns-grid" id="wfns-grid"></div>
-        </div>
         <div class="form-row">
           <label>修正Fisher分類（任意・CTの出血量）</label>
           <select id="sah-fisher" onchange="updateSahSeverity()">
@@ -626,6 +631,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI'
           <label>評価日</label>
           <input type="date" id="eval-date" style="width:100%;border:1.5px solid var(--border);border-radius:8px;padding:7px 9px;font-family:inherit">
         </div>
+        <div class="hint" style="padding-top:0">観察した項目を選ぶと、NIHSS・GCS・JCS・WFNS・SIAS・Brunnstrom が自動で計算されます（評価した項目だけでOK）</div>
+        <div class="ex-summary" id="eval-exam-summary"></div>
+        <div id="eval-exam"></div>
+        <div class="section-divider"></div>
+        <label style="display:block;font-size:.75rem;font-weight:800;color:var(--navy);margin:8px 0 6px">その他の評価（数値で入力）</label>
         <div class="eval-grid" id="eval-form"></div>
         <button class="record-save-btn" style="width:100%;margin-top:12px" onclick="saveEval()">評価を保存</button>
       </div>
@@ -2125,10 +2135,14 @@ function rehabCheck(pre, post){
 const ROMAN = ['','I','II','III','IV','V','VI'];
 const FAC_LABELS = ['0：歩行不能','1：介助（常時・強）','2：介助（軽）','3：監視','4：平地自立','5：完全自立'];
 const MEASURES = [
-  { k:'br_ue',  label:'Brunnstrom 上肢', kind:'select', opts:[1,2,3,4,5,6].map(v=>[v,'Stage '+ROMAN[v]]), fmt:v=>ROMAN[v] },
+  { k:'nihss',  label:'NIHSS（0〜42）', exam:true, lowerBetter:true },
+  { k:'gcs',    label:'GCS（3〜15）', exam:true },
+  { k:'jcs',    label:'JCS', exam:true, lowerBetter:true, noDiff:true },
+  { k:'wfns',   label:'WFNS', exam:true, lowerBetter:true, fmt:v=>ROMAN[v] },
+  { k:'br_ue',  label:'Brunnstrom 上肢', kind:'select', exam:true, opts:[1,2,3,4,5,6].map(v=>[v,'Stage '+ROMAN[v]]), fmt:v=>ROMAN[v] },
   { k:'br_hand',label:'Brunnstrom 手指', kind:'select', opts:[1,2,3,4,5,6].map(v=>[v,'Stage '+ROMAN[v]]), fmt:v=>ROMAN[v] },
-  { k:'br_le',  label:'Brunnstrom 下肢', kind:'select', opts:[1,2,3,4,5,6].map(v=>[v,'Stage '+ROMAN[v]]), fmt:v=>ROMAN[v] },
-  { k:'sias',   label:'SIAS 合計（0〜76）', min:0, max:76 },
+  { k:'br_le',  label:'Brunnstrom 下肢', kind:'select', exam:true, opts:[1,2,3,4,5,6].map(v=>[v,'Stage '+ROMAN[v]]), fmt:v=>ROMAN[v] },
+  { k:'sias',   label:'SIAS 合計（0〜76）', min:0, max:76, formLabel:'SIAS 合計（項目別評価をしないとき）' },
   { k:'tct',    label:'TCT（0〜100）', min:0, max:100 },
   { k:'bbs',    label:'BBS（0〜56）', min:0, max:56,
     interp:v=> v<=45 ? '45点以下：転倒リスクの目安' : '' },
@@ -2238,7 +2252,7 @@ let S = {
   id:null, evals:[],
   patientName:'', ward:'', onsetTime:null,
   type:'', treatment:'', drain:false,
-  nihss:null, nihssItems:{}, gcs:null, ichVolume:null, ivh:false, wfns:null, fisher:null,
+  nihss:null, setupItems:{}, gcs:null, ichVolume:null, ivh:false, wfns:null, fisher:null,
   comorbidities:[],
   currentPhaseIdx:0,
   records:[],
@@ -2288,27 +2302,6 @@ function getSeverityLabel(){
       <div class="t-sub">${t.sub}</div>
     </div>`).join('');
 
-  // GCS buttons (3〜15)
-  const gg = document.getElementById('gcs-grid');
-  for(let i=3;i<=15;i++){
-    const b = document.createElement('button');
-    b.className='nihss-btn';
-    b.textContent=i;
-    b.onclick=()=>selectGCS(i,b);
-    gg.appendChild(b);
-  }
-  // WFNS buttons (I〜V)
-  const WFNS = [
-    ['I','GCS 15'],['II','GCS 14-13 麻痺なし'],['III','GCS 14-13 麻痺あり'],['IV','GCS 12-7'],['V','GCS 6-3'],
-  ];
-  const wg = document.getElementById('wfns-grid');
-  WFNS.forEach(([g,desc],idx)=>{
-    const b = document.createElement('button');
-    b.className='nihss-btn wfns-btn';
-    b.innerHTML=`${g}<small>${desc}</small>`;
-    b.onclick=()=>selectWFNS(idx+1,b);
-    wg.appendChild(b);
-  });
   // Default onset to now
   const now = new Date();
   now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
@@ -2334,6 +2327,7 @@ function selectType(type){
   // 重症度の入力欄を切り替える
   document.getElementById('sev-hint').style.display='none';
   document.querySelectorAll('.sev-block').forEach(el=>el.classList.toggle('show', el.id===t.sev));
+  renderSetupExam();
   checkSetupReady();
 }
 
@@ -2353,13 +2347,6 @@ function setSeverityBox(el, level, text){
   el.style.display='block';
   el.innerHTML=text;
   el.style.background=c[0]; el.style.color=c[1];
-}
-
-function selectGCS(v,btn){
-  document.querySelectorAll('#gcs-grid .nihss-btn').forEach(b=>b.classList.remove('selected'));
-  btn.classList.add('selected');
-  S.gcs = v;
-  updateIchSeverity();
 }
 
 function toggleIvh(){
@@ -2384,13 +2371,6 @@ function updateIchSeverity(){
   checkSetupReady();
 }
 
-function selectWFNS(v,btn){
-  document.querySelectorAll('#wfns-grid .nihss-btn').forEach(b=>b.classList.remove('selected'));
-  btn.classList.add('selected');
-  S.wfns = v;
-  updateSahSeverity();
-}
-
 function updateSahSeverity(){
   const f = document.getElementById('sah-fisher').value;
   S.fisher = f==='' ? null : parseInt(f,10);
@@ -2406,98 +2386,346 @@ function updateSahSeverity(){
   checkSetupReady();
 }
 
-// NIHSS 評価項目（UN＝評価不能：切断・関節癒合・挿管など。合計点には加えない）
-const NIHSS_ITEMS = [
-  { id:'1a', title:'1a. 意識水準', hint:'呼びかけ・刺激への反応をみる',
-    opts:[[0,'完全に覚醒'],[1,'簡単な刺激（呼びかけ等）で覚醒'],[2,'繰り返し・強い（痛み）刺激でようやく反応'],[3,'反射的な動き以外は無反応']] },
-  { id:'1b', title:'1b. 意識障害－質問', hint:'「今は何月？」「年齢は？」の2問（近似の答えは不正解）',
-    opts:[[0,'2問とも正答'],[1,'1問のみ正答（挿管・重度構音障害も1）'],[2,'2問とも誤答']] },
-  { id:'1c', title:'1c. 意識障害－従命', hint:'「目を開閉して」「手を握って開いて（非麻痺側）」の2つ',
-    opts:[[0,'2つとも可能'],[1,'1つのみ可能'],[2,'2つとも不可']] },
-  { id:'2', title:'2. 最良の注視', hint:'水平方向の眼球運動のみ（随意・頭位変換眼球反射）',
-    opts:[[0,'正常'],[1,'部分的注視麻痺（片眼・両眼の注視異常）'],[2,'完全注視麻痺（共同偏視で頭位変換でも克服できない）']] },
-  { id:'3', title:'3. 視野', hint:'4分割で対座法（指数え・視覚的脅し）',
-    opts:[[0,'視野欠損なし'],[1,'部分的半盲（四分盲など）'],[2,'完全半盲'],[3,'両側性半盲（皮質盲を含む全盲）']] },
-  { id:'4', title:'4. 顔面麻痺', hint:'歯を見せる・眉を上げる・目を強く閉じる',
-    opts:[[0,'正常'],[1,'軽度の麻痺（鼻唇溝の平坦化、笑顔の非対称）'],[2,'部分的麻痺（顔面下半分の完全・ほぼ完全麻痺）'],[3,'完全麻痺（片側または両側の上下とも）']] },
-  { id:'5L', title:'5a. 上肢の運動（左）', hint:'手掌下向きで座位90°／臥位45°を10秒保持', un:true,
-    opts:[[0,'10秒間保持できる（下垂なし）'],[1,'10秒以内に下垂するがベッドに付かない'],[2,'重力に抗するが10秒以内にベッドに落ちる'],[3,'重力に抗する動きがない（ベッドに落ちる）'],[4,'全く動きがない']] },
-  { id:'5R', title:'5b. 上肢の運動（右）', hint:'手掌下向きで座位90°／臥位45°を10秒保持', un:true,
-    opts:[[0,'10秒間保持できる（下垂なし）'],[1,'10秒以内に下垂するがベッドに付かない'],[2,'重力に抗するが10秒以内にベッドに落ちる'],[3,'重力に抗する動きがない（ベッドに落ちる）'],[4,'全く動きがない']] },
-  { id:'6L', title:'6a. 下肢の運動（左）', hint:'臥位で30°挙上を5秒保持', un:true,
-    opts:[[0,'5秒間保持できる（下垂なし）'],[1,'5秒以内に下垂するがベッドに付かない'],[2,'重力に抗するが5秒以内にベッドに落ちる'],[3,'重力に抗する動きがない'],[4,'全く動きがない']] },
-  { id:'6R', title:'6b. 下肢の運動（右）', hint:'臥位で30°挙上を5秒保持', un:true,
-    opts:[[0,'5秒間保持できる（下垂なし）'],[1,'5秒以内に下垂するがベッドに付かない'],[2,'重力に抗するが5秒以内にベッドに落ちる'],[3,'重力に抗する動きがない'],[4,'全く動きがない']] },
-  { id:'7', title:'7. 運動失調', hint:'指鼻試験・踵膝試験（筋力低下に見合わない失調のみ。麻痺で動かせない場合は0）', un:true,
-    opts:[[0,'なし'],[1,'1肢にあり'],[2,'2肢にあり']] },
-  { id:'8', title:'8. 感覚', hint:'ピン刺激で左右差をみる（顔・上肢・下肢）',
-    opts:[[0,'障害なし'],[1,'軽度〜中等度（鈍いと感じるが触られているのは分かる）'],[2,'重度〜完全脱失（触られていることも分からない）']] },
-  { id:'9', title:'9. 最良の言語', hint:'絵の説明・呼称・文の音読',
-    opts:[[0,'失語なし'],[1,'軽度〜中等度の失語（内容は推測できる）'],[2,'重度の失語（断片的で推測が必要）'],[3,'無言・全失語（理解も表出もできない）']] },
-  { id:'10', title:'10. 構音障害', hint:'単語リストの音読・復唱', un:true,
-    opts:[[0,'正常'],[1,'軽度〜中等度（不明瞭だが理解できる）'],[2,'重度（理解できない、または無言）']] },
-  { id:'11', title:'11. 消去現象と注意障害', hint:'両側同時刺激（視覚・触覚）、半側空間無視の有無',
-    opts:[[0,'異常なし'],[1,'1つの感覚様式で消去・不注意あり'],[2,'重度の半側不注意、または2つ以上の感覚様式で消去']] },
+// ============================================================
+// 項目別評価（1つの観察を NIHSS・GCS・JCS・WFNS・SIAS・Brunnstrom に反映）
+// ============================================================
+// opts: [保存する値, 説明]。点数は値の数字（'1A','1B','1C'は1点、'UN'は加算しない）
+
+const EXAM_DOMAINS = [
+  ['con','① 意識'], ['eye','② 眼・顔'], ['mot','③ 運動'], ['tone','④ 筋緊張'], ['sen','⑤ 感覚'],
+  ['ata','⑥ 失調・構音'], ['lang','⑦ 言語'], ['att','⑧ 注意・視空間'], ['oth','⑨ 可動域・疼痛・体幹・健側'],
 ];
 
+const UN_OPT = ['UN','評価不能（切断・関節癒合・挿管など）'];
+const SIAS_TASK = [['3','課題可能。中等度〜著明なぎこちなさあり'],['4','課題可能。軽度のぎこちなさあり'],['5','健側と変わらず正常']];
+const SIAS_REFLEX = [['0','著明に亢進（クローヌスなど）'],['1A','中等度に亢進'],['1B','ほとんど消失（低下）'],['2','軽度に亢進'],['3','正常、または健側と対称']];
+const SIAS_TONE = [['0','著明に亢進'],['1A','中等度に亢進'],['1B','弛緩（低下）'],['2','軽度に亢進'],['3','正常']];
+const SIAS_TOUCH = [['0','強い皮膚刺激もわからない'],['1','重度〜中等度の低下'],['2','軽度の低下、または主観的な低下・異常感覚'],['3','正常']];
+const SIAS_POS = [['0','全可動域の動きでもわからない'],['1','全可動域の運動なら方向がわかる'],['2','可動域の1割程度の動きなら方向がわかる'],['3','ごくわずかな動きでも正確にわかる']];
+const NIHSS_ARM = [['0','10秒間保持できる（下垂なし）'],['1','10秒以内に下垂するがベッドに付かない'],['2','重力に抗するが10秒以内にベッドに落ちる'],['3','重力に抗する動きがない（ベッドに落ちる）'],['4','全く動きがない'],UN_OPT];
+const NIHSS_LEG = [['0','5秒間保持できる（下垂なし）'],['1','5秒以内に下垂するがベッドに付かない'],['2','重力に抗するが5秒以内にベッドに落ちる'],['3','重力に抗する動きがない'],['4','全く動きがない'],UN_OPT];
 
-function renderNIHSS(){
-  const box = document.getElementById('nihss-items');
-  box.innerHTML = NIHSS_ITEMS.map(it=>{
-    const v = S.nihssItems[it.id];
-    const opts = [...it.opts, ...(it.un ? [['UN','評価不能（切断・関節癒合・挿管など）']] : [])];
-    return `<div class="nihss-item${v!==undefined?' done':''}" id="ni-${it.id}">
-      <div class="nihss-item-head"><span class="nihss-item-title">${it.title}</span>
-        <span class="nihss-item-score">${v===undefined?'未評価':(v==='UN'?'UN':v+'点')}</span></div>
-      <div class="nihss-item-hint">${it.hint}</div>
-      <div class="nihss-opts">${opts.map(([p,d])=>`<button type="button" class="nihss-opt${v===p?' selected':''}" onclick="selectNIHSSItem('${it.id}','${p}')"><span class="pt">${p}</span><span>${d}</span></button>`).join('')}</div>
-    </div>`;
-  }).join('');
-  updateNIHSSTotal();
+const EXAM_ITEMS = [
+  // ① 意識
+  { id:'c_eye', dom:'con', title:'開眼', tags:['GCS E','JCS','NIHSS 1a'], hint:'自発的に開眼しているか → 呼びかけ → 痛み刺激の順に確認',
+    opts:[['E4s','自発的に開眼している'],['E3n','ふつうの呼びかけで容易に開眼する'],['E3l','大きな声・体を揺さぶると開眼する'],['E2','痛み刺激＋呼びかけで、かろうじて開眼する'],['E1','痛み刺激でも開眼しない']] },
+  { id:'c_jcs1', dom:'con', title:'開眼している人の意識内容', tags:['JCS I桁'], hint:'開眼している場合だけ評価', when:v=>v.c_eye==='E4s',
+    opts:[['0','意識清明'],['1','だいたい清明だが、今ひとつはっきりしない'],['2','見当識障害がある'],['3','自分の名前・生年月日が言えない']] },
+  { id:'c_v', dom:'con', title:'最良の言語反応', tags:['GCS V'], hint:'場所・日時・自分について問う',
+    opts:[['5','見当識あり'],['4','混乱した会話'],['3','不適当な発語（言葉は出るが会話にならない）'],['2','理解できない音声のみ'],['1','発語なし'],['T','挿管・気管切開で評価不能（VT、1点で計算）']] },
+  { id:'c_m', dom:'con', title:'最良の運動反応', tags:['GCS M','JCS III桁','NIHSS 1a'], hint:'「手を握って」などの指示 → 痛み刺激（爪床・胸骨の圧迫）',
+    opts:[['6','指示に従う'],['5','痛み刺激の部位に手を持ってくる（払いのける）'],['4','痛み刺激から逃避する（四肢を引っ込める）'],['3','異常屈曲（除皮質硬直）'],['2','伸展（除脳硬直）'],['1','全く動かない']] },
+  { id:'n1a', dom:'con', title:'NIHSS 1a 意識水準', tags:['NIHSS 1a'], hint:'開眼と運動反応から自動で入ります（違うときは選び直す）',
+    opts:[['0','完全に覚醒'],['1','簡単な刺激（呼びかけ等）で覚醒'],['2','繰り返し・強い（痛み）刺激でようやく反応'],['3','反射的な動き以外は無反応']] },
+  { id:'n1b', dom:'con', title:'質問（今の月・年齢）', tags:['NIHSS 1b'], hint:'2問（近似の答えは不正解）',
+    opts:[['0','2問とも正答'],['1','1問のみ正答（挿管・重度構音障害も1）'],['2','2問とも誤答']] },
+  { id:'n1c', dom:'con', title:'従命（開閉眼・離握手）', tags:['NIHSS 1c'], hint:'「目を開閉して」「手を握って開いて（非麻痺側）」',
+    opts:[['0','2つとも可能'],['1','1つのみ可能'],['2','2つとも不可']] },
+  // ② 眼・顔
+  { id:'n2', dom:'eye', title:'最良の注視', tags:['NIHSS 2'], hint:'水平方向の眼球運動（随意・頭位変換眼球反射）',
+    opts:[['0','正常'],['1','部分的注視麻痺'],['2','完全注視麻痺（共同偏視で頭位変換でも克服できない）']] },
+  { id:'n3', dom:'eye', title:'視野', tags:['NIHSS 3'], hint:'4分割で対座法（指数え・視覚的脅し）',
+    opts:[['0','視野欠損なし'],['1','部分的半盲（四分盲など）'],['2','完全半盲'],['3','両側性半盲（皮質盲を含む全盲）']] },
+  { id:'n4', dom:'eye', title:'顔面麻痺', tags:['NIHSS 4'], hint:'歯を見せる・眉を上げる・目を強く閉じる',
+    opts:[['0','正常'],['1','軽度の麻痺（鼻唇溝の平坦化、笑顔の非対称）'],['2','部分的麻痺（顔面下半分の完全・ほぼ完全麻痺）'],['3','完全麻痺（片側または両側の上下とも）']] },
+  // ③ 運動
+  { id:'n5L', dom:'mot', title:'上肢の保持（左）', tags:['NIHSS 5a','WFNS'], hint:'手掌下向きで座位90°／臥位45°を10秒保持', opts:NIHSS_ARM },
+  { id:'n5R', dom:'mot', title:'上肢の保持（右）', tags:['NIHSS 5b','WFNS'], hint:'手掌下向きで座位90°／臥位45°を10秒保持', opts:NIHSS_ARM },
+  { id:'n6L', dom:'mot', title:'下肢の保持（左）', tags:['NIHSS 6a','WFNS'], hint:'臥位で30°挙上を5秒保持', opts:NIHSS_LEG },
+  { id:'n6R', dom:'mot', title:'下肢の保持（右）', tags:['NIHSS 6b','WFNS'], hint:'臥位で30°挙上を5秒保持', opts:NIHSS_LEG },
+  { id:'s_km', dom:'mot', title:'上肢近位（膝・口テスト）', tags:['SIAS'], hint:'座位で麻痺側の手を対側の膝の上から口まで挙上（肩は90°外転まで）し、膝へ戻す（3回）',
+    opts:[['0','全く動かない'],['1','肩のわずかな動きはあるが、手部が乳頭に届かない'],['2','肩・肘の共同運動はあるが、手部が口に届かない'],...SIAS_TASK] },
+  { id:'s_fing', dom:'mot', title:'上肢遠位（手指テスト）', tags:['SIAS'], hint:'母指から小指へ順に屈曲し、小指から母指へ順に伸展する',
+    opts:[['0','全く動かない'],['1A','わずかな動き、または集団屈曲が可能'],['1B','集団伸展が可能'],['1C','分離運動が一部可能'],['2','全指の分離運動は可能だが、屈曲・伸展が不十分'],...SIAS_TASK] },
+  { id:'s_hip', dom:'mot', title:'下肢近位・股（股屈曲テスト）', tags:['SIAS'], hint:'座位で股関節を90°から最大屈曲（3回）',
+    opts:[['0','全く動かない'],['1','大腿にわずかな動きはあるが、足部は床から離れない'],['2','股屈曲があり足部は床から離れるが、十分ではない'],...SIAS_TASK] },
+  { id:'s_knee', dom:'mot', title:'下肢近位・膝（膝伸展テスト）', tags:['SIAS'], hint:'座位で膝90°屈曲位から十分に伸展（3回）',
+    opts:[['0','全く動かない'],['1','下腿にわずかな動きはあるが、足部は床から離れない'],['2','膝伸展があり足部は床から離れるが、十分ではない'],...SIAS_TASK] },
+  { id:'s_foot', dom:'mot', title:'下肢遠位（足パット・テスト）', tags:['SIAS'], hint:'座位で踵を床につけたまま、足の背屈・底屈を繰り返す',
+    opts:[['0','全く動かない'],['1','わずかな背屈はあるが、前足部は床から離れない'],['2','背屈があり前足部は床から離れるが、十分ではない'],...SIAS_TASK] },
+  { id:'br_ue', dom:'mot', title:'Brunnstrom 上肢', tags:['Brunnstrom'], hint:'麻痺側',
+    opts:[['1','I：随意運動なし（弛緩）'],['2','II：共同運動の要素・連合反応が出る'],['3','III：共同運動を随意的に起こせる'],['4','IV：分離運動が一部可能（手を腰の後ろへ、肘伸展で前方挙上、肘90°で回内外）'],['5','V：分離運動がさらに可能（肘伸展で側方挙上・頭上挙上、肘伸展位で回内外）'],['6','VI：協調性・速さもほぼ正常']] },
+  { id:'br_hand', dom:'mot', title:'Brunnstrom 手指', tags:['Brunnstrom'], hint:'麻痺側',
+    opts:[['1','I：随意運動なし'],['2','II：指の屈曲がわずかに可能'],['3','III：集団屈曲（握る）は可能だが伸展できない'],['4','IV：横つまみ可能、指の伸展がわずかに可能'],['5','V：対向つまみ、円柱・球握り、集団伸展が可能'],['6','VI：すべての握り、指の分離運動が可能']] },
+  { id:'br_le', dom:'mot', title:'Brunnstrom 下肢', tags:['Brunnstrom'], hint:'麻痺側',
+    opts:[['1','I：随意運動なし'],['2','II：共同運動の要素がわずかに出る'],['3','III：座位・立位で股・膝・足の同時屈曲（共同運動）'],['4','IV：座位で膝屈曲90°以上、踵をつけて足背屈'],['5','V：立位で股伸展位の膝屈曲、踵接地での足背屈'],['6','VI：立位で股外転、座位で下腿の内外旋']] },
+  // ④ 筋緊張
+  { id:'s_dtr_u', dom:'tone', title:'上肢の腱反射', tags:['SIAS'], hint:'上腕二頭筋・上腕三頭筋反射', opts:SIAS_REFLEX },
+  { id:'s_dtr_l', dom:'tone', title:'下肢の腱反射', tags:['SIAS'], hint:'膝蓋腱・アキレス腱反射', opts:SIAS_REFLEX },
+  { id:'s_tone_u', dom:'tone', title:'上肢の筋緊張', tags:['SIAS'], hint:'肘関節を他動的に伸展・屈曲', opts:SIAS_TONE },
+  { id:'s_tone_l', dom:'tone', title:'下肢の筋緊張', tags:['SIAS'], hint:'膝関節を他動的に伸展・屈曲', opts:SIAS_TONE },
+  // ⑤ 感覚
+  { id:'n8', dom:'sen', title:'痛覚（ピン刺激の左右差）', tags:['NIHSS 8'], hint:'顔・上肢・下肢をピンで刺激',
+    opts:[['0','障害なし'],['1','軽度〜中等度（鈍いが触られているのは分かる）'],['2','重度〜完全脱失（触られていることも分からない）']] },
+  { id:'s_touch_u', dom:'sen', title:'上肢の触覚（手掌）', tags:['SIAS'], hint:'麻痺側の手掌', opts:SIAS_TOUCH },
+  { id:'s_touch_l', dom:'sen', title:'下肢の触覚（足底）', tags:['SIAS'], hint:'麻痺側の足底', opts:SIAS_TOUCH },
+  { id:'s_pos_u', dom:'sen', title:'上肢の位置覚（母指または示指）', tags:['SIAS'], hint:'検者が指を動かし、動いた方向を答えさせる', opts:SIAS_POS },
+  { id:'s_pos_l', dom:'sen', title:'下肢の位置覚（母趾）', tags:['SIAS'], hint:'検者が母趾を動かし、動いた方向を答えさせる', opts:SIAS_POS },
+  // ⑥ 失調・構音
+  { id:'n7', dom:'ata', title:'運動失調', tags:['NIHSS 7'], hint:'指鼻試験・踵膝試験（麻痺で動かせない場合は0）',
+    opts:[['0','なし'],['1','1肢にあり'],['2','2肢にあり'],UN_OPT] },
+  { id:'n10', dom:'ata', title:'構音障害', tags:['NIHSS 10'], hint:'単語リストの音読・復唱',
+    opts:[['0','正常'],['1','軽度〜中等度（不明瞭だが理解できる）'],['2','重度（理解できない、または無言）'],UN_OPT] },
+  // ⑦ 言語
+  { id:'aph', dom:'lang', title:'失語', tags:['NIHSS 9','SIAS 言語','WFNS'], hint:'絵の説明・呼称・復唱・理解（1回選ぶと NIHSS と SIAS の両方に入る）',
+    opts:[['none','失語なし（NIHSS 0／SIAS 3）'],['mild','軽度〜中等度の失語（NIHSS 1／SIAS 2）'],['sevS','重度の感覚性失語・混合性失語（NIHSS 2／SIAS 1A）'],['sevM','重度の運動性失語（NIHSS 2／SIAS 1B）'],['global','全失語・無言（NIHSS 3／SIAS 0）']] },
+  // ⑧ 注意・視空間
+  { id:'n11', dom:'att', title:'消去現象と注意障害', tags:['NIHSS 11'], hint:'両側同時刺激（視覚・触覚）、半側空間無視の有無',
+    opts:[['0','異常なし'],['1','1つの感覚様式で消去・不注意あり'],['2','重度の半側不注意、または2つ以上の感覚様式で消去']] },
+  { id:'s_vs', dom:'att', title:'視空間認知（線分二等分）', tags:['SIAS'], hint:'50cmのテープの中央を示指で指す（2回、ずれの大きいほう）',
+    opts:[['0','中央から15cm以上ずれる'],['1','5cm以上ずれる'],['2','3cm以上ずれる'],['3','ずれが3cm未満']] },
+  // ⑨ 可動域・疼痛・体幹・健側
+  { id:'s_rom_u', dom:'oth', title:'上肢の可動域（肩外転）', tags:['SIAS'], hint:'他動的な肩関節外転',
+    opts:[['0','60°以下'],['1','61〜90°'],['2','91〜150°'],['3','150°を超える']] },
+  { id:'s_rom_l', dom:'oth', title:'下肢の可動域（足背屈）', tags:['SIAS'], hint:'膝伸展位で他動的な足関節背屈',
+    opts:[['0','−10°以下'],['1','−9〜0°'],['2','1〜10°'],['3','10°を超える']] },
+  { id:'s_pain', dom:'oth', title:'疼痛', tags:['SIAS'], hint:'脳卒中に由来する疼痛（既往の疼痛は含めない）',
+    opts:[['0','睡眠を妨げるほどの著しい疼痛'],['1','中等度の疼痛'],['2','治療を要しない程度の軽い疼痛'],['3','疼痛の問題がない']] },
+  { id:'s_vert', dom:'oth', title:'体幹の垂直性', tags:['SIAS'], hint:'座位を保持させる',
+    opts:[['0','座位がとれない'],['1','静的座位で側方に傾き、指示しても垂直に直せない'],['2','指示すれば垂直に直して保持できる'],['3','正常に座位を保持できる']] },
+  { id:'s_abd', dom:'oth', title:'腹筋力', tags:['SIAS'], hint:'殿部を前にずらし体幹を45°後傾させて背もたれに寄りかかり、腕を組んで肩が背もたれから離れるまで起き上がる',
+    opts:[['0','垂直位まで起き上がれない'],['1','抵抗がなければ起き上がれる'],['2','軽い抵抗に抗して起き上がれる'],['3','強い抵抗に抗して起き上がれる']] },
+  { id:'s_grip', dom:'oth', title:'健側の握力', tags:['SIAS'], hint:'非麻痺側',
+    opts:[['0','0 kg'],['1','10 kg以下'],['2','10〜25 kg'],['3','25 kg以上']] },
+  { id:'s_quad', dom:'oth', title:'健側の大腿四頭筋力', tags:['SIAS'], hint:'座位で膝伸展（非麻痺側）',
+    opts:[['0','重力に抗せない'],['1','中等度の筋力低下'],['2','わずかな筋力低下'],['3','正常']] },
+];
+const EXAM_BY_ID = Object.fromEntries(EXAM_ITEMS.map(it=>[it.id,it]));
+
+const APH_NIHSS = { none:0, mild:1, sevS:2, sevM:2, global:3 };
+const APH_SIAS = { none:3, mild:2, sevS:1, sevM:1, global:0 };
+const NIHSS_KEYS = ['n1a','n1b','n1c','n2','n3','n4','n5L','n5R','n6L','n6R','n7','n8','aph','n10','n11'];
+const SIAS_GROUPS = [
+  ['運動', ['s_km','s_fing','s_hip','s_knee','s_foot'], 25],
+  ['筋緊張', ['s_dtr_u','s_dtr_l','s_tone_u','s_tone_l'], 12],
+  ['感覚', ['s_touch_u','s_touch_l','s_pos_u','s_pos_l'], 12],
+  ['可動域', ['s_rom_u','s_rom_l'], 6],
+  ['疼痛', ['s_pain'], 3],
+  ['体幹', ['s_vert','s_abd'], 6],
+  ['視空間', ['s_vs'], 3],
+  ['言語', ['aph'], 3],
+  ['健側', ['s_grip','s_quad'], 6],
+];
+const SIAS_KEYS = SIAS_GROUPS.flatMap(g=>g[1]);
+
+// 選択値 → 点数
+function itemScore(v){ if(v===undefined || v==='UN') return null; return parseInt(v,10); }
+function siasScore(id, v){ if(v===undefined) return null; return id==='aph' ? APH_SIAS[v] : itemScore(v); }
+function nihssScore(id, v){ if(v===undefined) return null; return id==='aph' ? APH_NIHSS[v] : itemScore(v); }
+
+// 開眼・運動反応 → NIHSS 1a
+function deriveN1a(v){
+  const e = v.c_eye; if(!e) return null;
+  if(e==='E4s') return '0';
+  if(e==='E3n') return '1';
+  if(e==='E3l' || e==='E2') return '2';
+  if(!v.c_m) return null;
+  return parseInt(v.c_m,10)>=4 ? '2' : '3';
 }
 
-function selectNIHSSItem(id, p){
-  S.nihssItems[id] = p==='UN' ? 'UN' : parseInt(p,10);
-  renderNIHSS();
-  // 次の未評価項目へスクロール
-  const next = NIHSS_ITEMS.find(it=>S.nihssItems[it.id]===undefined);
-  if(next) document.getElementById('ni-'+next.id).scrollIntoView({behavior:'smooth', block:'center'});
-}
-
-function resetNIHSS(){
-  if(Object.keys(S.nihssItems).length && !confirm('NIHSSの入力をすべて消去しますか？')) return;
-  S.nihssItems = {};
-  renderNIHSS();
-}
-
-function updateNIHSSTotal(){
-  const vals = NIHSS_ITEMS.map(it=>S.nihssItems[it.id]);
-  const total = vals.reduce((a,v)=>a+(typeof v==='number'?v:0),0);
-  const remain = vals.filter(v=>v===undefined).length;
-  const un = vals.filter(v=>v==='UN').length;
-  document.getElementById('nihss-total').innerHTML = `<span>合計 <b>${total}</b> / 42点
-    <small>${remain?`（未評価 ${remain}項目）`:'（全項目評価済み）'}${un?` UN ${un}項目`:''}</small></span>
-    <button type="button" onclick="resetNIHSS()">リセット</button>`;
-  const sev = document.getElementById('nihss-severity');
-  if(remain){
-    S.nihss = null;
-    sev.style.display = 'none';
-    checkSetupReady();
-    return;
+// 観察結果 → 各検査
+function computeScales(v){
+  const r = {};
+  // GCS
+  if(v.c_eye && v.c_v && v.c_m){
+    const E = { E4s:4, E3n:3, E3l:3, E2:2, E1:1 }[v.c_eye];
+    const V = v.c_v==='T' ? 1 : parseInt(v.c_v,10);
+    const M = parseInt(v.c_m,10);
+    r.gcs = E+V+M;
+    r.gcsText = `E${E}V${v.c_v==='T'?'T':V}M${M}`;
   }
-  selectNIHSS(total);
+  // JCS
+  if(v.c_eye==='E4s'){ if(v.c_jcs1!==undefined) r.jcs = parseInt(v.c_jcs1,10); }
+  else if(v.c_eye==='E3n') r.jcs = 10;
+  else if(v.c_eye==='E3l') r.jcs = 20;
+  else if(v.c_eye==='E2') r.jcs = 30;
+  else if(v.c_eye==='E1' && v.c_m){ const M = parseInt(v.c_m,10); r.jcs = M>=5 ? 100 : M>=2 ? 200 : 300; }
+  // NIHSS
+  const nv = NIHSS_KEYS.map(k=>v[k]);
+  r.nihssDone = nv.filter(x=>x!==undefined).length;
+  r.nihssPartial = NIHSS_KEYS.reduce((a,k)=>a+(nihssScore(k,v[k])||0),0);
+  if(r.nihssDone===NIHSS_KEYS.length) r.nihss = r.nihssPartial;
+  // WFNS（局所症状＝上下肢の運動1点以上 または 失語あり）
+  if(r.gcs!==undefined){
+    const g = r.gcs;
+    if(g===15) r.wfns = 1;
+    else if(g<=6) r.wfns = 5;
+    else if(g<=12) r.wfns = 4;
+    else {
+      const motor = ['n5L','n5R','n6L','n6R'].map(k=>itemScore(v[k]));
+      const anyFocal = motor.some(x=>x!==null && x>=1) || (v.aph!==undefined && v.aph!=='none');
+      const allKnown = ['n5L','n5R','n6L','n6R'].every(k=>v[k]!==undefined) && v.aph!==undefined;
+      if(anyFocal) r.wfns = 3; else if(allKnown) r.wfns = 2; else r.wfnsNeedFocal = true;
+    }
+  }
+  // SIAS
+  r.siasDone = SIAS_KEYS.filter(k=>v[k]!==undefined).length;
+  r.siasSub = SIAS_GROUPS.map(([name,keys,max])=>{
+    const done = keys.every(k=>v[k]!==undefined);
+    return { name, max, done, score: keys.reduce((a,k)=>a+(siasScore(k,v[k])||0),0) };
+  });
+  r.siasPartial = r.siasSub.reduce((a,s)=>a+s.score,0);
+  if(r.siasDone===SIAS_KEYS.length) r.sias = r.siasPartial;
+  // Brunnstrom
+  ['br_ue','br_hand','br_le'].forEach(k=>{ if(v[k]!==undefined) r[k] = parseInt(v[k],10); });
+  return r;
 }
 
-renderNIHSS(); // 初期表示（NIHSS_ITEMS 定義後に呼ぶ）
+// 評価フォームの状態（setup＝初期設定画面、eval＝評価タブ）
+const EXAMS = {
+  setup: { el:'setup-exam', sumEl:'setup-exam-summary', v:{}, ids:[] },
+  eval:  { el:'eval-exam', sumEl:'eval-exam-summary', v:{}, ids:EXAM_ITEMS.map(it=>it.id), collapsible:true },
+};
+const SETUP_IDS = {
+  infarct: ['c_eye','c_jcs1','c_v','c_m','n1a','n1b','n1c','n2','n3','n4','n5L','n5R','n6L','n6R','n8','n7','n10','aph','n11'],
+  ich: ['c_eye','c_jcs1','c_v','c_m'],
+  sah: ['c_eye','c_jcs1','c_v','c_m','n5L','n5R','n6L','n6R','aph'],
+};
 
-function selectNIHSS(v){
-  S.nihss = v;
-  const sev = document.getElementById('nihss-severity');
-  sev.style.display='block';
-  if(v<=5){ sev.textContent=`軽症（NIHSS ${v}）— 積極的な早期離床の適応`; sev.style.background='#dcfce7'; sev.style.color='#15803d'; }
-  else if(v<=15){ sev.textContent=`中等症（NIHSS ${v}）— 段階的・慎重な離床`; sev.style.background='#fef3c7'; sev.style.color='#d97706'; }
-  else{ sev.textContent=`重症（NIHSS ${v}）— 超慎重な離床、離床可否は医師と相談`; sev.style.background='#fee2e2'; sev.style.color='#dc2626'; }
-  checkSetupReady();
+function optBadge(id, p){
+  if(id==='c_eye') return p.slice(0,2);
+  if(id==='c_v') return 'V'+p;
+  if(id==='c_m') return 'M'+p;
+  if(id==='aph') return '•';
+  if(id.startsWith('br_')) return ROMAN[p];
+  return p;
+}
+
+function examItemHTML(ctx, it){
+  const X = EXAMS[ctx], val = X.v[it.id];
+  const hidden = it.when && !it.when(X.v);
+  const shown = val===undefined ? '未評価' : (it.id==='aph' ? `NIHSS ${APH_NIHSS[val]}／SIAS ${APH_SIAS[val]}` : optBadge(it.id,val));
+  return `<div class="ex-item${val!==undefined?' done':''}" id="${ctx}-it-${it.id}"${hidden?' style="display:none"':''}>
+    <div class="ex-item-head"><span class="ex-item-title">${it.title}</span><span class="ex-item-score">${shown}</span></div>
+    <div class="ex-tags">${it.tags.map(t=>`<span>${t}</span>`).join('')}</div>
+    <div class="ex-item-hint">${it.hint}</div>
+    <div class="ex-opts">${it.opts.map(([p,d])=>`<button type="button" class="ex-opt${val===p?' selected':''}" onclick="examPick('${ctx}','${it.id}','${p}')"><span class="pt">${optBadge(it.id,p)}</span><span>${d}</span></button>`).join('')}</div>
+  </div>`;
+}
+
+function renderExam(ctx){
+  const X = EXAMS[ctx];
+  const box = document.getElementById(X.el); if(!box) return;
+  box.innerHTML = EXAM_DOMAINS.map(([dom,name])=>{
+    const items = X.ids.map(id=>EXAM_BY_ID[id]).filter(it=>it.dom===dom);
+    if(!items.length) return '';
+    const inner = items.map(it=>examItemHTML(ctx,it)).join('');
+    const count = `<span class="ex-dc" id="${ctx}-dc-${dom}"></span>`;
+    return X.collapsible
+      ? `<details class="ex-dom"><summary>${name}${count}</summary>${inner}</details>`
+      : `<div class="ex-dom"><div class="ex-dom-title">${name}${count}</div>${inner}</div>`;
+  }).join('');
+  refreshExamMeta(ctx);
+}
+
+function refreshExamMeta(ctx){
+  const X = EXAMS[ctx];
+  EXAM_DOMAINS.forEach(([dom])=>{
+    const el = document.getElementById(`${ctx}-dc-${dom}`); if(!el) return;
+    const items = X.ids.map(id=>EXAM_BY_ID[id]).filter(it=>it.dom===dom && !(it.when && !it.when(X.v)));
+    const done = items.filter(it=>X.v[it.id]!==undefined).length;
+    el.textContent = ` ${done}/${items.length}`;
+    el.classList.toggle('all', done===items.length);
+  });
+  renderExamSummary(ctx);
+  if(ctx==='setup') applySetupSeverity();
+}
+
+function examPick(ctx, id, p){
+  const X = EXAMS[ctx];
+  X.v[id] = p;
+  const changed = [id];
+  if(id==='c_eye' && p!=='E4s' && X.v.c_jcs1!==undefined){ delete X.v.c_jcs1; }
+  if(id==='c_eye') changed.push('c_jcs1');
+  if((id==='c_eye' || id==='c_m') && X.ids.includes('n1a')){
+    const d = deriveN1a(X.v);
+    if(d!==null){ X.v.n1a = d; changed.push('n1a'); }
+  }
+  changed.forEach(cid=>{
+    const el = document.getElementById(`${ctx}-it-${cid}`);
+    if(el) el.outerHTML = examItemHTML(ctx, EXAM_BY_ID[cid]);
+  });
+  refreshExamMeta(ctx);
+  // 次の未評価項目へスクロール（同じ領域の中だけ）
+  const it = EXAM_BY_ID[id];
+  const order = X.ids.filter(x=>EXAM_BY_ID[x].dom===it.dom);
+  const next = order.slice(order.indexOf(id)+1).find(x=>X.v[x]===undefined && !(EXAM_BY_ID[x].when && !EXAM_BY_ID[x].when(X.v)));
+  if(next){ const el = document.getElementById(`${ctx}-it-${next}`); if(el) el.scrollIntoView({behavior:'smooth', block:'center'}); }
+}
+
+function resetExam(ctx){
+  const X = EXAMS[ctx];
+  if(Object.keys(X.v).length && !confirm('項目別評価の入力をすべて消去しますか？')) return;
+  X.v = {};
+  renderExam(ctx);
+}
+
+function renderExamSummary(ctx){
+  const X = EXAMS[ctx];
+  const el = document.getElementById(X.sumEl); if(!el) return;
+  const r = computeScales(X.v);
+  const ids = new Set(X.ids);
+  const chips = [];
+  const chip = (label, val, sub) => `<div class="ex-chip${val===null?' pending':''}"><small>${label}</small><b>${val===null?'—':val}</b>${sub?`<em>${sub}</em>`:''}</div>`;
+  if(ids.has('n1b')) chips.push(chip('NIHSS', r.nihss!==undefined ? `${r.nihss}<i>/42</i>` : null, r.nihss!==undefined ? '' : `${r.nihssDone}/15項目 暫定${r.nihssPartial}`));
+  if(ids.has('c_v')) chips.push(chip('GCS', r.gcs!==undefined ? r.gcs : null, r.gcsText||'E・V・Mを評価'));
+  if(ids.has('c_eye')) chips.push(chip('JCS', r.jcs!==undefined ? r.jcs : null, r.jcs!==undefined ? '' : '開眼・運動反応'));
+  if(ids.has('c_v') && S.type==='sah') chips.push(chip('WFNS', r.wfns ? ROMAN[r.wfns] : null, r.wfnsNeedFocal ? '上下肢の運動と失語も評価' : ''));
+  if(ids.has('s_km')) chips.push(chip('SIAS', r.sias!==undefined ? `${r.sias}<i>/76</i>` : null, r.sias!==undefined ? '' : `${r.siasDone}/22項目 暫定${r.siasPartial}`));
+  if(ids.has('br_ue')){
+    const br = ['br_ue','br_hand','br_le'].map(k=>r[k]?ROMAN[r[k]]:'—').join('-');
+    chips.push(chip('Brunnstrom', br==='—-—-—' ? null : br, '上肢-手指-下肢'));
+  }
+  let sub = '';
+  if(ids.has('s_km') && r.siasDone){
+    sub = `<div class="ex-sub">SIAS内訳：${r.siasSub.map(s=>`${s.name} ${s.done?'':'<span class="pending">'}${s.score}/${s.max}${s.done?'':'</span>'}`).join('・')}</div>`;
+  }
+  el.innerHTML = `<div class="ex-chips">${chips.join('')}</div>${sub}
+    <div class="ex-sum-btns">${ctx==='eval'?`<button type="button" onclick="loadLastExam()">前回の評価を読み込む</button>`:''}<button type="button" onclick="resetExam('${ctx}')">リセット</button></div>`;
+}
+
+// 初期設定画面：病型に合わせて重症度を決める
+function renderSetupExam(){
+  EXAMS.setup.ids = SETUP_IDS[S.type] || [];
+  document.getElementById('setup-exam-wrap').style.display = S.type ? 'block' : 'none';
+  renderExam('setup');
+}
+
+function applySetupSeverity(){
+  const r = computeScales(EXAMS.setup.v);
+  S.setupItems = { ...EXAMS.setup.v };
+  if(S.type==='infarct'){
+    S.nihss = r.nihss!==undefined ? r.nihss : null;
+    const sev = document.getElementById('nihss-severity');
+    if(S.nihss===null){ sev.style.display='none'; }
+    else if(S.nihss<=5) setSeverityBox(sev,'mild',`軽症（NIHSS ${S.nihss}）— 積極的な早期離床の適応`);
+    else if(S.nihss<=15) setSeverityBox(sev,'mod',`中等症（NIHSS ${S.nihss}）— 段階的・慎重な離床`);
+    else setSeverityBox(sev,'severe',`重症（NIHSS ${S.nihss}）— 超慎重な離床、離床可否は医師と相談`);
+    checkSetupReady();
+  } else if(S.type==='ich'){
+    S.gcs = r.gcs!==undefined ? r.gcs : null;
+    updateIchSeverity();
+  } else if(S.type==='sah'){
+    S.gcs = r.gcs!==undefined ? r.gcs : null;
+    S.wfns = r.wfns || null;
+    updateSahSeverity();
+  }
+}
+
+// 観察結果から「評価の経過」に入れる値を作る
+function examValues(v){
+  const r = computeScales(v), out = {};
+  ['nihss','gcs','jcs','sias','br_ue','br_hand','br_le'].forEach(k=>{ if(r[k]!==undefined) out[k] = r[k]; });
+  if(S.type==='sah' && r.wfns) out.wfns = r.wfns; // WFNS はくも膜下出血のときだけ
+  return out;
+}
+
+function loadLastExam(){
+  const last = [...S.evals].reverse().find(e=>e.items && Object.keys(e.items).length);
+  if(!last){ alert('項目別評価の記録がまだありません'); return; }
+  if(Object.keys(EXAMS.eval.v).length && !confirm(`入力中の内容を ${last.date} の評価で置き換えますか？`)) return;
+  EXAMS.eval.v = { ...last.items };
+  renderExam('eval');
 }
 
 function toggleComorbidity(el, id){
@@ -2519,6 +2747,9 @@ function startProgram(){
   S.currentPhaseIdx = 0;
   S.id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   S.records = []; S.evals = [];
+  // 初期設定で評価した項目を初回評価として記録
+  const initVals = examValues(EXAMS.setup.v);
+  if(Object.keys(initVals).length) S.evals.push({ date:dateKey(new Date()), values:initVals, items:{ ...EXAMS.setup.v } });
   persist();
   enterMain();
 }
@@ -2915,11 +3146,12 @@ function renderRecords(){
 
 function renderEvalForm(){
   document.getElementById('eval-date').value = dateKey(new Date());
-  document.getElementById('eval-form').innerHTML = MEASURES.map(m=>{
+  renderExam('eval');
+  document.getElementById('eval-form').innerHTML = MEASURES.filter(m=>!m.exam).map(m=>{
     const input = m.kind==='select'
       ? `<select id="ev-${m.k}"><option value="">—</option>${m.opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`
       : `<input type="number" id="ev-${m.k}" min="${m.min}" max="${m.max}" step="${m.step||1}" placeholder="${m.min}〜${m.max}">`;
-    return `<div class="eval-item"><label>${m.label}</label>${input}</div>`;
+    return `<div class="eval-item"><label>${m.formLabel||m.label}</label>${input}</div>`;
   }).join('');
 }
 
@@ -2928,17 +3160,21 @@ function saveEval(){
   if(!date){ alert('評価日を入力してください'); return; }
   const values = {};
   for(const m of MEASURES){
+    if(m.exam) continue;
     const raw = document.getElementById('ev-'+m.k).value;
     if(raw==='') continue;
     const v = parseFloat(raw);
     if(m.kind!=='select' && (v<m.min || v>m.max)){ alert(`${m.label} は ${m.min}〜${m.max} の範囲で入力してください`); return; }
     values[m.k] = v;
   }
-  if(!Object.keys(values).length){ alert('評価項目を1つ以上入力してください'); return; }
+  const items = { ...EXAMS.eval.v };
+  Object.assign(values, examValues(items)); // 項目別評価から計算した値（SIAS合計は項目別が優先）
+  if(!Object.keys(values).length && !Object.keys(items).length){ alert('評価項目を1つ以上入力してください'); return; }
   // 同じ日の評価は上書き（入力した項目だけ）
   const ex = S.evals.find(e=>e.date===date);
-  if(ex) Object.assign(ex.values, values);
-  else S.evals.push({ date, values });
+  if(ex){ Object.assign(ex.values, values); ex.items = { ...(ex.items||{}), ...items }; Object.assign(ex.values, examValues(ex.items)); }
+  else S.evals.push({ date, values, items });
+  EXAMS.eval.v = {};
   S.evals.sort((a,b)=>a.date.localeCompare(b.date));
   persist();
   renderEvalForm();
@@ -2962,7 +3198,7 @@ function renderEvalHistory(){
     const vals = S.evals.map(e=>e.values[m.k]).filter(v=>v!==undefined);
     const first = vals[0], last = vals[vals.length-1];
     let chg = '';
-    if(vals.length>=2 && first!==last){
+    if(vals.length>=2 && first!==last && !m.noDiff){
       const better = m.lowerBetter ? last<first : last>first;
       const d = +(last-first).toFixed(1);
       chg = `<span class="${better?'chg-up':'chg-down'}">${d>0?'+':''}${d} ${better?'▲':'▼'}</span>`;
@@ -2971,7 +3207,7 @@ function renderEvalHistory(){
     return `<tr><td>${m.label.replace(/（.*?）/,'')}</td>${evs.map(e=>`<td>${e.values[m.k]!==undefined?esc(fmtMeasure(m,e.values[m.k])):'—'}</td>`).join('')}<td>${chg}${interp?`<div class="interp">${interp}</div>`:''}</td></tr>`;
   }).join('');
   wrap.innerHTML = `<table class="eval-table">${head}${rows}</table>
-    <div style="font-size:.68rem;color:#94a3b8;margin-top:6px">▲改善 ▼悪化（10m歩行・TUG・mRSは小さいほど改善）。直近6回を表示。目安の判定は参考値です。</div>`;
+    <div style="font-size:.68rem;color:#94a3b8;margin-top:6px">▲改善 ▼悪化（NIHSS・WFNS・10m歩行・TUG・mRSは小さいほど改善）。直近6回を表示。目安の判定は参考値です。</div>`;
 }
 
 function renderEvalDue(){
