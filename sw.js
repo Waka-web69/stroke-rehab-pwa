@@ -1,5 +1,5 @@
 // オフラインで使えるようにアプリのファイルをキャッシュする（患者データは扱わない）
-const CACHE = 'stroke-rehab-61e1f9c0cd';
+const CACHE = 'stroke-rehab-f7149717d6';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
