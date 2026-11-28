@@ -1,0 +1,3116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<!-- 外部通信を一切しない（患者情報をこのMacの外に出さない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'">
+<style>
+/* ===== PT / 評価 / SOAP ===== */
+.pt-box{background:#f0fdfa;border-left:3px solid var(--teal);border-radius:0 8px 8px 0;padding:10px 12px;margin-top:10px}
+.pt-box h4{font-size:.75rem;font-weight:800;color:var(--teal);margin-bottom:6px}
+.pt-list{list-style:none}
+.pt-list li{font-size:.8rem;padding:5px 0;border-bottom:1px solid #d5f5ef;line-height:1.45}
+.pt-list li:last-child{border-bottom:none}
+.pt-list li::before{content:'● ';color:var(--teal);font-size:.6rem}
+.src-tag{display:inline-block;font-size:.62rem;font-weight:700;background:#ccfbf1;color:#0f766e;border-radius:5px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.pt-sub{font-size:.75rem;color:#134e4a;margin-top:8px;line-height:1.6}
+.pt-sub b{color:var(--teal)}
+.header-btn{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:.7rem;font-weight:700;cursor:pointer;font-family:inherit;margin-top:3px}
+.saved-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--border)}
+.saved-item:last-child{border-bottom:none}
+.saved-main{font-size:.8rem;line-height:1.5;min-width:0}
+.saved-main b{color:var(--navy)}
+.saved-main small{color:var(--gray);display:block}
+.saved-btns{display:flex;gap:6px;flex-shrink:0}
+.mini-btn{border:1.5px solid var(--border);background:var(--white);border-radius:8px;padding:6px 10px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:inherit;color:var(--navy)}
+.mini-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.mini-btn.danger{color:var(--red);border-color:#fecaca}
+.eval-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.eval-item label{display:block;font-size:.7rem;font-weight:700;color:var(--gray);margin-bottom:3px}
+.eval-item input,.eval-item select{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:7px 9px;font-size:.85rem;font-family:inherit;background:var(--white)}
+.eval-table-wrap{overflow-x:auto}
+.eval-table{border-collapse:collapse;width:100%;font-size:.75rem;min-width:420px}
+.eval-table th,.eval-table td{border-bottom:1px solid var(--border);padding:6px 5px;text-align:center;white-space:nowrap}
+.eval-table th:first-child,.eval-table td:first-child{text-align:left;font-weight:700;color:var(--navy);position:sticky;left:0;background:var(--white)}
+.chg-up{color:var(--green);font-weight:700}
+.chg-down{color:var(--red);font-weight:700}
+.interp{font-size:.68rem;color:var(--yellow);font-weight:700;white-space:normal;text-align:left}
+.due-box{border-radius:10px;padding:10px 12px;font-size:.8rem;line-height:1.6;margin-bottom:10px}
+.soap-grid .form-row textarea{min-height:56px}
+.post-vitals{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.post-vitals input{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:7px 6px;font-size:.85rem;font-family:inherit}
+.judge-box{font-size:.78rem;border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.6}
+.judge-box.ok{background:var(--green-bg);color:var(--green)}
+.judge-box.warn{background:var(--yellow-bg);color:#92400e}
+.judge-box.stop{background:var(--red-bg);color:var(--red)}
+.done-list{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto;border:1.5px solid var(--border);border-radius:8px;padding:6px 8px}
+.done-list label{display:flex;gap:6px;align-items:flex-start;font-size:.78rem;line-height:1.4;font-weight:400;text-transform:none;letter-spacing:0;color:#1e293b;margin:0}
+.copy-btn{margin-top:8px;background:var(--white);border:1.5px solid var(--teal);color:var(--teal);border-radius:8px;padding:6px 12px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:inherit}
+.record-soap{font-size:.78rem;color:#374151;line-height:1.6;white-space:pre-wrap;background:var(--light);border-radius:8px;padding:8px 10px;margin-top:6px}
+@media(max-width:600px){ .post-vitals{grid-template-columns:repeat(2,1fr)} .tab-btn{font-size:.68rem} }
+</style>
+<title>脳卒中 早期離床プログラム</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f2044;--blue:#1d4ed8;--blue2:#3b82f6;--teal:#0d9488;
+  --green:#15803d;--green-bg:#dcfce7;--green-b:#16a34a;
+  --yellow:#d97706;--yellow-bg:#fef3c7;--yellow-b:#f59e0b;
+  --red:#dc2626;--red-bg:#fee2e2;--red-b:#ef4444;
+  --gray:#64748b;--light:#f8fafc;--border:#e2e8f0;
+  --white:#fff;--shadow:0 2px 8px rgba(0,0,0,.10);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI',sans-serif;
+  background:var(--light);color:#1e293b;font-size:14px;min-height:100vh}
+.screen{display:none}
+.screen.active{display:block}
+
+/* ===== HEADER ===== */
+.app-header{background:var(--navy);color:#fff;padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.app-header h1{font-size:.95rem;font-weight:700;letter-spacing:.03em}
+.header-sub{font-size:.72rem;opacity:.75;margin-top:2px}
+.header-right{text-align:right}
+.elapsed-badge{background:rgba(255,255,255,.15);border-radius:8px;
+  padding:4px 10px;font-size:.78rem;font-weight:700;margin-bottom:3px}
+.treatment-badge{font-size:.68rem;opacity:.8}
+
+/* ===== TABS ===== */
+.tab-bar{display:flex;background:var(--white);border-bottom:2px solid var(--border);
+  position:sticky;top:57px;z-index:90}
+.tab-btn{flex:1;padding:10px 4px;font-size:.78rem;font-weight:700;
+  border:none;background:none;cursor:pointer;color:var(--gray);
+  border-bottom:3px solid transparent;font-family:inherit;transition:all .15s}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* ===== SETUP ===== */
+.setup-body{max-width:560px;margin:0 auto;padding:16px}
+.setup-card{background:var(--white);border-radius:14px;padding:18px;
+  margin-bottom:14px;box-shadow:var(--shadow)}
+.setup-card h2{font-size:.88rem;font-weight:800;color:var(--navy);
+  margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--border);
+  display:flex;align-items:center;gap:6px}
+.form-row{margin-bottom:12px}
+.form-row label{display:block;font-size:.75rem;font-weight:700;
+  color:var(--gray);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.form-row input,.form-row select{width:100%;border:1.5px solid var(--border);
+  border-radius:8px;padding:9px 12px;font-size:.88rem;font-family:inherit;
+  outline:none;transition:border-color .2s;background:var(--white)}
+.form-row input:focus,.form-row select:focus{border-color:var(--blue)}
+.treatment-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.type-opt{border:2px solid var(--border);border-radius:12px;padding:14px 8px;
+  cursor:pointer;text-align:center;transition:all .15s}
+.type-opt:hover{border-color:var(--blue2)}
+.type-opt.selected{border-color:var(--blue);background:#eff6ff}
+.type-opt .t-icon{font-size:1.6rem;margin-bottom:4px}
+.type-opt .t-name{font-size:.88rem;font-weight:800;color:var(--navy)}
+.type-opt .t-sub{font-size:.66rem;color:var(--gray);margin-top:3px;line-height:1.3}
+.hint{font-size:.78rem;color:var(--gray);padding:6px 2px}
+.sev-block{display:none}
+.sev-block.show{display:block}
+.wfns-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wfns-btn{line-height:1.25}
+.wfns-btn small{display:block;font-size:.58rem;font-weight:600;opacity:.8;margin-top:2px}
+.drain-toggle{margin-top:10px}
+.treatment-opt{border:2px solid var(--border);border-radius:12px;padding:12px;
+  cursor:pointer;text-align:center;transition:all .15s}
+.treatment-opt:hover{border-color:var(--blue2)}
+.treatment-opt.selected{border-color:var(--blue);background:#eff6ff}
+.treatment-opt .t-icon{font-size:1.4rem;margin-bottom:4px}
+.treatment-opt .t-name{font-size:.78rem;font-weight:700;color:var(--navy)}
+.treatment-opt .t-sub{font-size:.67rem;color:var(--gray);margin-top:2px;line-height:1.3}
+.nihss-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.nihss-btn{border:1.5px solid var(--border);border-radius:8px;padding:8px 4px;
+  font-size:.8rem;font-weight:700;cursor:pointer;text-align:center;
+  background:var(--white);font-family:inherit;transition:all .15s}
+.nihss-btn:hover{border-color:var(--blue2)}
+.nihss-btn.selected{background:var(--blue);border-color:var(--blue);color:#fff}
+.nihss-severity{margin-top:8px;font-size:.78rem;padding:6px 10px;
+  border-radius:8px;font-weight:600;display:none}
+.nihss-total{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;background:var(--navy,#1e3a8a);color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:8px}
+.nihss-total b{font-size:1.25rem}
+.nihss-total small{font-size:.72rem;opacity:.85}
+.nihss-total button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);
+  border-radius:6px;padding:4px 8px;font-size:.72rem;cursor:pointer;font-family:inherit}
+.nihss-item{border:1.5px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:var(--white)}
+.nihss-item.done{border-color:#93c5fd;background:#f8fbff}
+.nihss-item-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.nihss-item-title{font-size:.82rem;font-weight:800;color:var(--navy)}
+.nihss-item-score{font-size:.78rem;font-weight:800;color:var(--blue);white-space:nowrap}
+.nihss-item-hint{font-size:.68rem;color:var(--gray);margin:2px 0 6px;line-height:1.35}
+.nihss-opts{display:flex;flex-direction:column;gap:4px}
+.nihss-opt{display:flex;align-items:flex-start;gap:8px;text-align:left;border:1.5px solid var(--border);
+  border-radius:8px;padding:6px 8px;background:var(--white);cursor:pointer;font-family:inherit;
+  font-size:.76rem;line-height:1.35;transition:all .15s}
+.nihss-opt:hover{border-color:var(--blue2)}
+.nihss-opt .pt{flex:0 0 auto;min-width:26px;text-align:center;font-weight:800;border-radius:6px;
+  background:#eef2ff;color:var(--blue);padding:1px 4px}
+.nihss-opt.selected{background:var(--blue);border-color:var(--blue);color:#fff}
+.nihss-opt.selected .pt{background:#fff;color:var(--blue)}
+.comorbidity-list{display:flex;flex-wrap:wrap;gap:8px}
+.comorbidity-item{display:flex;align-items:center;gap:5px;
+  font-size:.8rem;cursor:pointer;padding:6px 10px;border:1.5px solid var(--border);
+  border-radius:8px;background:var(--white);transition:all .15s}
+.comorbidity-item.checked{background:#eff6ff;border-color:var(--blue);color:var(--blue);font-weight:700}
+.start-btn{width:100%;background:linear-gradient(135deg,var(--blue),#1e40af);
+  color:#fff;border:none;border-radius:12px;padding:14px;font-size:1rem;
+  font-weight:800;cursor:pointer;font-family:inherit;margin-top:6px;
+  transition:opacity .2s;letter-spacing:.03em}
+.start-btn:hover{opacity:.9}
+.start-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ===== VITALS PANEL ===== */
+.main-body{padding:12px;max-width:900px;margin:0 auto}
+.vitals-section{background:var(--white);border-radius:14px;padding:14px;
+  margin-bottom:12px;box-shadow:var(--shadow)}
+.vitals-section h3{font-size:.82rem;font-weight:800;color:var(--navy);
+  margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.vital-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vital-item{background:var(--light);border-radius:10px;padding:10px;
+  border:2px solid var(--border);transition:border-color .2s}
+.vital-item.ok{border-color:var(--green-b);background:var(--green-bg)}
+.vital-item.warn{border-color:var(--yellow-b);background:var(--yellow-bg)}
+.vital-item.danger{border-color:var(--red-b);background:var(--red-bg)}
+.vital-label{font-size:.67rem;font-weight:700;color:var(--gray);
+  text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.vital-input-row{display:flex;align-items:center;gap:4px}
+.vital-input{width:100%;border:none;background:transparent;
+  font-size:1rem;font-weight:800;color:var(--navy);font-family:inherit;
+  outline:none;min-width:0}
+.vital-unit{font-size:.68rem;color:var(--gray);white-space:nowrap;font-weight:600}
+.vital-range{font-size:.62rem;margin-top:3px;font-weight:600}
+.vital-item.ok .vital-range{color:var(--green)}
+.vital-item.warn .vital-range{color:var(--yellow)}
+.vital-item.danger .vital-range{color:var(--red)}
+.status-bar{display:flex;align-items:center;justify-content:space-between;
+  margin-top:10px;padding:10px 14px;border-radius:10px;font-weight:700}
+.status-bar.go{background:var(--green-bg);border:2px solid var(--green-b);color:var(--green)}
+.status-bar.caution{background:var(--yellow-bg);border:2px solid var(--yellow-b);color:var(--yellow)}
+.status-bar.stop{background:var(--red-bg);border:2px solid var(--red-b);color:var(--red)}
+.status-label{font-size:.95rem;display:flex;align-items:center;gap:6px}
+.status-issues{font-size:.72rem;opacity:.9}
+
+/* ===== PHASE CARD ===== */
+.phase-section{background:var(--white);border-radius:14px;padding:14px;
+  margin-bottom:12px;box-shadow:var(--shadow)}
+.phase-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.phase-title-block .phase-step{font-size:.72rem;font-weight:700;
+  color:var(--blue);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.phase-title-block h2{font-size:1.1rem;font-weight:800;color:var(--navy)}
+.phase-title-block .phase-time{font-size:.75rem;color:var(--gray);margin-top:3px}
+.phase-icon{font-size:2rem}
+.phase-badge{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;
+  font-weight:700;padding:3px 10px;border-radius:10px;margin-top:4px}
+.phase-badge.active-badge{background:#dbeafe;color:var(--blue)}
+.phase-badge.done-badge{background:var(--green-bg);color:var(--green)}
+.phase-badge.locked-badge{background:#f1f5f9;color:var(--gray)}
+
+.phase-body{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.phase-col h4{font-size:.73rem;font-weight:800;color:var(--gray);
+  text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.activity-list,.criteria-list{list-style:none}
+.activity-list li,.criteria-list li{font-size:.8rem;padding:5px 0;
+  border-bottom:1px solid #f0f4f8;display:flex;align-items:flex-start;gap:6px;line-height:1.4}
+.activity-list li:last-child,.criteria-list li:last-child{border-bottom:none}
+.activity-list li::before{content:'▸';color:var(--blue);flex-shrink:0;font-size:.75rem;margin-top:1px}
+.criteria-list li::before{content:'✓';color:var(--green);flex-shrink:0;font-weight:700}
+.stop-list{list-style:none;margin-top:8px}
+.stop-list li{font-size:.78rem;padding:5px 8px;background:var(--red-bg);
+  border-radius:6px;margin-bottom:4px;display:flex;align-items:flex-start;gap:5px;line-height:1.4}
+.stop-list li::before{content:'⛔';flex-shrink:0;font-size:.72rem}
+.notes-box{background:#f0f9ff;border-left:3px solid var(--blue2);border-radius:0 8px 8px 0;
+  padding:10px 12px;margin-top:10px}
+.notes-box p{font-size:.78rem;color:#1e3a5f;line-height:1.6;white-space:pre-line}
+.notes-box strong{color:var(--blue);display:block;font-size:.72rem;margin-bottom:3px;
+  text-transform:uppercase;letter-spacing:.04em}
+
+.phase-nav{display:flex;gap:8px;margin-top:12px}
+.phase-nav-btn{flex:1;border:2px solid var(--border);background:var(--white);
+  border-radius:10px;padding:10px;font-size:.82rem;font-weight:700;
+  cursor:pointer;font-family:inherit;color:var(--navy);transition:all .15s}
+.phase-nav-btn:hover{border-color:var(--blue);color:var(--blue)}
+.phase-nav-btn.advance{background:var(--blue);border-color:var(--blue);color:#fff}
+.phase-nav-btn.advance:hover{background:#1e40af}
+.phase-nav-btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* ===== CONTRAINDICATIONS ===== */
+.contra-section{background:var(--white);border-radius:14px;padding:14px;
+  margin-bottom:12px;box-shadow:var(--shadow)}
+.contra-section h3{font-size:.82rem;font-weight:800;color:var(--red);
+  margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.contra-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.contra-item{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;
+  border:1.5px solid var(--border);border-radius:8px;cursor:pointer;
+  transition:all .15s;font-size:.78rem;line-height:1.4}
+.contra-item.flagged{border-color:var(--red-b);background:var(--red-bg);color:var(--red)}
+.contra-item input[type=checkbox]{width:15px;height:15px;flex-shrink:0;
+  accent-color:var(--red);margin-top:1px;cursor:pointer}
+.contra-alert{background:var(--red-bg);border:2px solid var(--red-b);border-radius:10px;
+  padding:10px 14px;margin-top:8px;font-size:.82rem;font-weight:700;
+  color:var(--red);display:none;align-items:center;gap:6px}
+.contra-alert.show{display:flex}
+
+/* ===== TIMELINE ===== */
+.timeline-section{background:var(--white);border-radius:14px;padding:14px;
+  margin-bottom:12px;box-shadow:var(--shadow)}
+.timeline-section h3{font-size:.82rem;font-weight:800;color:var(--navy);
+  margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.timeline{position:relative;padding:0 8px}
+.timeline::before{content:'';position:absolute;left:22px;top:20px;bottom:20px;
+  width:2px;background:var(--border)}
+.tl-item{display:flex;gap:12px;margin-bottom:14px;position:relative}
+.tl-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:.75rem;font-weight:800;flex-shrink:0;
+  border:2px solid var(--border);background:var(--white);z-index:1}
+.tl-dot.done{background:var(--green-b);border-color:var(--green-b);color:#fff}
+.tl-dot.current{background:var(--blue);border-color:var(--blue);color:#fff;
+  box-shadow:0 0 0 3px rgba(29,78,216,.2)}
+.tl-dot.upcoming{background:var(--white);color:var(--gray)}
+.tl-content{flex:1;padding-top:3px}
+.tl-title{font-size:.82rem;font-weight:700;color:var(--navy)}
+.tl-time{font-size:.7rem;color:var(--gray)}
+.tl-item.current .tl-title{color:var(--blue)}
+
+/* ===== RECORDS ===== */
+.records-body{max-width:600px;margin:0 auto;padding:12px}
+.record-log-btn{width:100%;background:var(--teal);color:#fff;border:none;
+  border-radius:10px;padding:12px;font-size:.9rem;font-weight:700;
+  cursor:pointer;font-family:inherit;margin-bottom:12px;display:flex;
+  align-items:center;justify-content:center;gap:6px;transition:opacity .2s}
+.record-log-btn:hover{opacity:.9}
+.record-input-panel{background:var(--white);border-radius:12px;padding:14px;
+  margin-bottom:12px;box-shadow:var(--shadow);display:none}
+.record-input-panel.open{display:block}
+.record-input-panel textarea{width:100%;border:1.5px solid var(--border);
+  border-radius:8px;padding:8px 10px;font-size:.85rem;font-family:inherit;
+  resize:vertical;min-height:80px;outline:none}
+.record-input-panel textarea:focus{border-color:var(--teal)}
+.record-save-btn{background:var(--teal);color:#fff;border:none;border-radius:8px;
+  padding:8px 16px;font-size:.85rem;font-weight:700;cursor:pointer;
+  font-family:inherit;margin-top:8px;transition:opacity .2s}
+.record-save-btn:hover{opacity:.9}
+.record-list{display:flex;flex-direction:column;gap:8px}
+.record-card{background:var(--white);border-radius:12px;padding:12px 14px;
+  box-shadow:var(--shadow);border-left:4px solid var(--blue)}
+.record-time{font-size:.72rem;color:var(--gray);font-weight:600;margin-bottom:4px}
+.record-phase{font-size:.78rem;font-weight:700;color:var(--blue);margin-bottom:4px}
+.record-vitals{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.record-vital-chip{font-size:.68rem;background:var(--light);border-radius:5px;
+  padding:2px 7px;color:var(--gray)}
+.record-note{font-size:.8rem;color:#374151;line-height:1.5}
+.empty-records{text-align:center;padding:40px;color:var(--gray)}
+.empty-records div{font-size:2rem;margin-bottom:8px}
+
+/* ===== GUIDELINE REF ===== */
+.guideline-ref{font-size:.65rem;color:#94a3b8;margin-top:8px;
+  padding-top:6px;border-top:1px solid var(--border);line-height:1.6}
+
+/* ===== DISCLAIMER ===== */
+.disclaimer{background:#fef3c7;border:1.5px solid #f59e0b;border-radius:10px;
+  padding:10px 12px;margin-bottom:14px;font-size:.75rem;color:#78350f;line-height:1.6}
+.disclaimer strong{display:block;margin-bottom:2px;font-size:.78rem}
+
+/* UTIL */
+.tag{display:inline-block;font-size:.65rem;font-weight:700;padding:2px 7px;
+  border-radius:6px;margin-right:4px}
+.tag.green{background:var(--green-bg);color:var(--green)}
+.tag.red{background:var(--red-bg);color:var(--red)}
+.tag.blue{background:#dbeafe;color:var(--blue)}
+.tag.yellow{background:var(--yellow-bg);color:var(--yellow)}
+.section-divider{height:1px;background:var(--border);margin:10px 0}
+
+@media(max-width:600px){
+  .vital-grid{grid-template-columns:repeat(2,1fr)}
+  .phase-body{grid-template-columns:1fr}
+  .contra-grid{grid-template-columns:1fr}
+  .treatment-grid{grid-template-columns:1fr}
+  .type-grid{grid-template-columns:1fr}
+  .nihss-grid{grid-template-columns:repeat(3,1fr)}
+  .wfns-grid{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="早期離床">
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- SETUP SCREEN -->
+<!-- ============================================================ -->
+<div class="screen active" id="screen-setup">
+  <div class="app-header">
+    <div>
+      <h1>🧠 脳卒中 早期離床プログラム</h1>
+      <div class="header-sub">脳梗塞・脳出血・くも膜下出血 | 臨床支援ツール</div>
+    </div>
+  </div>
+
+  <div class="setup-body">
+    <div class="disclaimer">
+      <strong>⚠️ 本ツールについて</strong>
+      本ツールは脳卒中治療ガイドライン2021（改訂2023）・AHA/ASA各ガイドライン・AVERT試験等の知見に基づく臨床参照用補助ツールです。血圧の目標値や離床開始時期は一般的な目安であり、<b>施設のプロトコル・担当医の指示を優先</b>してください。最終的な臨床判断は担当医・療法士の責任において行ってください。
+    </div>
+
+    <!-- 保存済みの患者 -->
+    <div class="setup-card" id="saved-card" style="display:none">
+      <h2>📂 保存済みの患者 <span style="font-size:.65rem;font-weight:400;color:var(--gray)">（このMacのブラウザ内だけに保存）</span></h2>
+      <div id="saved-list"></div>
+    </div>
+
+    <!-- 患者情報 -->
+    <div class="setup-card">
+      <h2>👤 患者基本情報</h2>
+      <div class="form-row">
+        <label>患者ID・氏名（任意）</label>
+        <input type="text" id="pt-name" placeholder="例：山田 太郎 / PT-0001">
+      </div>
+      <div class="form-row">
+        <label>発症日時</label>
+        <input type="datetime-local" id="onset-time">
+      </div>
+      <div class="form-row">
+        <label>病棟・担当者（任意）</label>
+        <input type="text" id="pt-ward" placeholder="例：7N病棟 / 担当：鈴木PT">
+      </div>
+    </div>
+
+    <!-- ① 病型選択 -->
+    <div class="setup-card">
+      <h2>① 病型</h2>
+      <div class="type-grid" id="type-grid"></div>
+    </div>
+
+    <!-- ② 治療選択 -->
+    <div class="setup-card">
+      <h2>② 急性期治療</h2>
+      <div class="treatment-grid" id="treatment-grid">
+        <div class="hint">先に①病型を選んでください</div>
+      </div>
+      <div class="drain-toggle" id="drain-toggle-wrap" style="display:none">
+        <div class="comorbidity-item" id="drain-toggle" onclick="toggleDrain()">🧪 ドレーン留置あり（脳槽・腰椎・脳室ドレーン）</div>
+      </div>
+    </div>
+
+    <!-- ③ 重症度 -->
+    <div class="setup-card">
+      <h2>③ 初期評価・重症度</h2>
+      <div class="hint" id="sev-hint">先に①病型を選んでください</div>
+
+      <!-- 脳梗塞：NIHSS -->
+      <div class="sev-block" id="sev-infarct">
+        <div class="form-row">
+          <label>NIHSS（入院時）— 項目ごとに評価して選択</label>
+          <div class="nihss-total" id="nihss-total"></div>
+          <div id="nihss-items"></div>
+          <div class="nihss-severity" id="nihss-severity"></div>
+        </div>
+      </div>
+
+      <!-- 脳出血：GCS・血腫量・脳室穿破 -->
+      <div class="sev-block" id="sev-ich">
+        <div class="form-row">
+          <label>GCS（入院時）</label>
+          <div class="nihss-grid" id="gcs-grid"></div>
+        </div>
+        <div class="form-row">
+          <label>血腫量（任意・mL）</label>
+          <input type="number" id="ich-volume" min="0" step="1" placeholder="例：15" oninput="updateIchSeverity()">
+        </div>
+        <div class="form-row">
+          <div class="comorbidity-item" id="ich-ivh" onclick="toggleIvh()">💧 脳室穿破あり</div>
+        </div>
+        <div class="nihss-severity" id="ich-severity"></div>
+      </div>
+
+      <!-- くも膜下出血：WFNS・修正Fisher -->
+      <div class="sev-block" id="sev-sah">
+        <div class="form-row">
+          <label>WFNS グレード（入院時）</label>
+          <div class="wfns-grid" id="wfns-grid"></div>
+        </div>
+        <div class="form-row">
+          <label>修正Fisher分類（任意・CTの出血量）</label>
+          <select id="sah-fisher" onchange="updateSahSeverity()">
+            <option value="">未入力</option>
+            <option value="0">0：SAHなし・IVHなし</option>
+            <option value="1">1：薄いSAH・IVHなし</option>
+            <option value="2">2：薄いSAH・IVHあり</option>
+            <option value="3">3：厚いSAH・IVHなし</option>
+            <option value="4">4：厚いSAH・IVHあり</option>
+          </select>
+        </div>
+        <div class="nihss-severity" id="sah-severity"></div>
+      </div>
+      <div class="section-divider"></div>
+      <div class="form-row" style="margin-bottom:0">
+        <label>合併症・注意事項</label>
+        <div class="comorbidity-list" id="comorbidity-list">
+          <div class="comorbidity-item" onclick="toggleComorbidity(this,'af')">🫀 心房細動</div>
+          <div class="comorbidity-item" onclick="toggleComorbidity(this,'htn')">📈 高血圧</div>
+          <div class="comorbidity-item" onclick="toggleComorbidity(this,'dm')">🍬 糖尿病</div>
+          <div class="comorbidity-item" onclick="toggleComorbidity(this,'hf')">💔 心不全</div>
+          <div class="comorbidity-item" onclick="toggleComorbidity(this,'renal')">🫘 腎機能低下</div>
+          <div class="comorbidity-item" onclick="toggleComorbidity(this,'bleed')">🩸 出血リスク高</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="start-btn" id="start-btn" onclick="startProgram()" disabled>
+      🚀 プログラムを開始する
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MAIN SCREEN -->
+<!-- ============================================================ -->
+<div class="screen" id="screen-main">
+  <div class="app-header">
+    <div>
+      <h1 id="main-pt-name">患者名</h1>
+      <div class="header-sub" id="main-onset">発症日時</div>
+    </div>
+    <div class="header-right">
+      <div class="elapsed-badge" id="elapsed-badge">経過 — 時間</div>
+      <div class="treatment-badge" id="treatment-badge">治療未選択</div>
+      <button class="header-btn" onclick="location.reload()">≡ 患者一覧</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('tab-flow',this)">📋 フロー</button>
+    <button class="tab-btn" onclick="switchTab('tab-eval',this)">📏 評価</button>
+    <button class="tab-btn" onclick="switchTab('tab-records',this)">📝 記録</button>
+    <button class="tab-btn" onclick="switchTab('tab-timeline',this)">📅 時系列</button>
+    <button class="tab-btn" onclick="switchTab('tab-ref',this)">📚 参考</button>
+  </div>
+
+  <!-- TAB: FLOW -->
+  <div id="tab-flow" class="tab-content">
+    <div class="main-body">
+
+      <!-- VITALS -->
+      <div class="vitals-section">
+        <h3>🔴 バイタルサイン確認 <span style="font-size:.65rem;color:var(--gray);font-weight:400">（離床前・離床中・離床後に測定）</span></h3>
+        <div class="vital-grid">
+          <div class="vital-item" id="vi-sbp">
+            <div class="vital-label">収縮期血圧</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="v-sbp" placeholder="—" oninput="evalVitals()">
+              <span class="vital-unit">mmHg</span>
+            </div>
+            <div class="vital-range" id="vr-sbp"></div>
+          </div>
+          <div class="vital-item" id="vi-dbp">
+            <div class="vital-label">拡張期血圧</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="v-dbp" placeholder="—" oninput="evalVitals()">
+              <span class="vital-unit">mmHg</span>
+            </div>
+            <div class="vital-range" id="vr-dbp"></div>
+          </div>
+          <div class="vital-item" id="vi-hr">
+            <div class="vital-label">心拍数</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="v-hr" placeholder="—" oninput="evalVitals()">
+              <span class="vital-unit">bpm</span>
+            </div>
+            <div class="vital-range" id="vr-hr"></div>
+          </div>
+          <div class="vital-item" id="vi-spo2">
+            <div class="vital-label">SpO2</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="v-spo2" placeholder="—" oninput="evalVitals()">
+              <span class="vital-unit">%</span>
+            </div>
+            <div class="vital-range" id="vr-spo2"></div>
+          </div>
+          <div class="vital-item" id="vi-temp">
+            <div class="vital-label">体温</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" step="0.1" id="v-temp" placeholder="—" oninput="evalVitals()">
+              <span class="vital-unit">℃</span>
+            </div>
+            <div class="vital-range" id="vr-temp"></div>
+          </div>
+          <div class="vital-item" id="vi-rr">
+            <div class="vital-label">呼吸数</div>
+            <div class="vital-input-row">
+              <input class="vital-input" type="number" id="v-rr" placeholder="—" oninput="evalVitals()">
+              <span class="vital-unit">回/分</span>
+            </div>
+            <div class="vital-range" id="vr-rr"></div>
+          </div>
+        </div>
+        <div class="status-bar" id="vitals-status-bar">
+          <div class="status-label">📋 バイタルサインを入力してください</div>
+        </div>
+      </div>
+
+      <!-- CURRENT PHASE -->
+      <div class="phase-section" id="phase-section">
+        <div class="phase-header">
+          <div class="phase-title-block">
+            <div class="phase-step" id="ph-step-label">STEP —</div>
+            <h2 id="ph-title">—</h2>
+            <div class="phase-time" id="ph-time">—</div>
+            <div><span class="phase-badge active-badge" id="ph-badge">● 実施中</span></div>
+          </div>
+          <div class="phase-icon" id="ph-icon">—</div>
+        </div>
+
+        <div class="phase-body">
+          <div>
+            <h4>▸ 実施内容・リハ活動</h4>
+            <ul class="activity-list" id="ph-activities"></ul>
+          </div>
+          <div>
+            <h4>✓ 開始基準</h4>
+            <ul class="criteria-list" id="ph-criteria"></ul>
+          </div>
+        </div>
+
+        <div class="section-divider"></div>
+        <h4 style="font-size:.73rem;font-weight:800;color:var(--red);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">⛔ 中止基準</h4>
+        <ul class="stop-list" id="ph-stop"></ul>
+
+        <div class="notes-box" id="ph-notes-box">
+          <strong>🔔 治療特有の注意事項</strong>
+          <p id="ph-notes"></p>
+        </div>
+        <div class="pt-box" id="pt-box">
+          <h4>🦵 理学療法の介入（ガイドラインに沿った流れ）</h4>
+          <ul class="pt-list" id="pt-list"></ul>
+          <div class="pt-sub" id="pt-sub"></div>
+        </div>
+        <div class="guideline-ref" id="ph-guideline"></div>
+
+        <div class="phase-nav">
+          <button class="phase-nav-btn" id="btn-prev-phase" onclick="changePhase(-1)">← 前のフェーズ</button>
+          <button class="phase-nav-btn advance" id="btn-next-phase" onclick="changePhase(1)">次のフェーズへ →</button>
+        </div>
+      </div>
+
+      <!-- CONTRAINDICATIONS -->
+      <div class="contra-section">
+        <h3>⛔ 離床禁忌・中止チェック <span style="font-size:.67rem;font-weight:400;color:var(--gray)">（実施前に必ず確認）</span></h3>
+        <div class="contra-grid" id="contra-grid"></div>
+        <div class="contra-alert" id="contra-alert">
+          ⛔ 禁忌項目が選択されています。離床を中止し、医師に報告してください。
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TAB: EVALUATION -->
+  <div id="tab-eval" class="tab-content" style="display:none">
+    <div class="main-body">
+      <div class="vitals-section">
+        <h3>🗓 評価のタイミング</h3>
+        <div id="eval-due"></div>
+      </div>
+      <div class="vitals-section">
+        <h3>📏 評価を入力 <span style="font-size:.65rem;font-weight:400;color:var(--gray)">（測定した項目だけでOK）</span></h3>
+        <div class="form-row">
+          <label>評価日</label>
+          <input type="date" id="eval-date" style="width:100%;border:1.5px solid var(--border);border-radius:8px;padding:7px 9px;font-family:inherit">
+        </div>
+        <div class="eval-grid" id="eval-form"></div>
+        <button class="record-save-btn" style="width:100%;margin-top:12px" onclick="saveEval()">評価を保存</button>
+      </div>
+      <div class="vitals-section">
+        <h3>📈 評価の経過 <span style="font-size:.65rem;font-weight:400;color:var(--gray)">（初回→最新の変化）</span></h3>
+        <div class="eval-table-wrap" id="eval-history"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: RECORDS -->
+  <div id="tab-records" class="tab-content" style="display:none">
+    <div class="records-body">
+      <button class="record-log-btn" onclick="toggleRecordInput()">📝 実施記録（SOAP）を追加</button>
+      <div class="record-input-panel soap-grid" id="record-input-panel">
+        <div class="form-row">
+          <label>S（主観：患者の訴え）</label>
+          <textarea id="rec-s" placeholder="例：「少しふらつくけど座っていられる」"></textarea>
+        </div>
+        <div class="form-row">
+          <label>O：実施した介入（現在のSTEPの項目）</label>
+          <div class="done-list" id="rec-done"></div>
+        </div>
+        <div class="form-row" style="display:flex;gap:8px">
+          <div style="flex:1">
+            <label>到達した離床レベル</label>
+            <select id="rec-level">
+              <option value="">—</option>
+              <option>臥位（ベッド上）</option>
+              <option>ギャッジアップ座位</option>
+              <option>端座位</option>
+              <option>車椅子座位</option>
+              <option>立位</option>
+              <option>歩行</option>
+            </select>
+          </div>
+          <div style="width:110px">
+            <label>実施時間（分）</label>
+            <input type="number" id="rec-min" min="0" placeholder="20">
+          </div>
+        </div>
+        <div class="form-row">
+          <label>O：実施前バイタル（フロー画面の入力値）</label>
+          <div id="rec-pre" style="font-size:.8rem;color:var(--navy)"></div>
+        </div>
+        <div class="form-row">
+          <label>O：実施後バイタル</label>
+          <div class="post-vitals">
+            <input type="number" id="post-sbp" placeholder="SBP" oninput="updateRehabJudge()">
+            <input type="number" id="post-dbp" placeholder="DBP" oninput="updateRehabJudge()">
+            <input type="number" id="post-hr" placeholder="HR" oninput="updateRehabJudge()">
+            <input type="number" id="post-spo2" placeholder="SpO2" oninput="updateRehabJudge()">
+          </div>
+          <div class="judge-box" id="rehab-judge" style="display:none"></div>
+        </div>
+        <div class="form-row">
+          <label>O：所見（動作・介助量・神経症状の変化など）</label>
+          <textarea id="record-note-input" placeholder="例：端座位5分 見守り。麻痺側への傾きあり。麻痺増悪なし。"></textarea>
+        </div>
+        <div class="form-row">
+          <label>A（評価・考察）</label>
+          <textarea id="rec-a" placeholder="例：座位耐性向上。起立性低血圧なく、立位練習へ進めると判断。"></textarea>
+        </div>
+        <div class="form-row">
+          <label>P（計画）</label>
+          <textarea id="rec-p" placeholder="例：次回 起立練習10回・KAFOで立位。"></textarea>
+        </div>
+        <button class="record-save-btn" onclick="saveRecord()">記録を保存</button>
+      </div>
+      <div class="record-list" id="record-list">
+        <div class="empty-records"><div>📋</div>記録がありません</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: TIMELINE -->
+  <div id="tab-timeline" class="tab-content" style="display:none">
+    <div class="main-body">
+      <div class="timeline-section">
+        <h3>📅 離床フロー タイムライン</h3>
+        <div class="timeline" id="main-timeline"></div>
+      </div>
+      <div class="vitals-section">
+        <h3>📊 バイタルサイン 目標値（治療別）</h3>
+        <div id="vital-target-display"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: REFERENCE -->
+  <div id="tab-ref" class="tab-content" style="display:none">
+    <div class="main-body">
+      <div class="phase-section">
+        <h3 style="font-size:.88rem;font-weight:800;color:var(--navy);margin-bottom:12px">📚 参照ガイドライン</h3>
+        <div id="ref-content"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /screen-main -->
+
+<script>
+// ============================================================
+// PROTOCOL DATA
+// ============================================================
+
+const PROTOCOLS = {
+
+  conservative: {
+    name: '保存的治療',
+    shortName: '保存的',
+    phases: [
+      {
+        id:'c0', step:'STEP 0', icon:'🛏️',
+        title:'安静臥床・急性期管理',
+        timeframe:'発症後 0〜24時間',
+        onsetHoursMin:0, onsetHoursMax:24,
+        activities:[
+          'ベッドアップ 30°（誤嚥・頭蓋内圧を考慮）',
+          '体位変換 2時間毎（褥瘡・肺合併症予防）',
+          '他動的ROM訓練（関節拘縮・深部静脈血栓予防）',
+          '深呼吸練習（換気量の維持）',
+          '嚥下スクリーニング（水飲みテスト・反復唾液嚥下テスト）',
+          'バイタルサイン監視（30分毎）',
+          '意識レベル・神経学的評価（1〜2時間毎）',
+        ],
+        criteria:[
+          '入院加療・治療開始済み',
+          'バイタルサイン測定・記録済み',
+          '点滴ルート・心電図モニター装着確認',
+          '担当医による治療方針決定済み',
+        ],
+        stop:[
+          'SBP > 220 または < 90 mmHg',
+          'SpO2 < 90%（酸素投与調整後も）',
+          '意識レベルの急激な低下（JCS増悪）',
+          '新規神経症状の出現または増悪（麻痺・構音障害・嚥下障害）',
+          '重篤な不整脈（心電図変化）',
+          '体温 > 38.5℃（解熱対応中も持続する場合）',
+        ],
+        notes:'発症後24時間は神経症状の変動リスクが最も高い。積極的な離床よりも状態の安定化・観察を最優先とする。頭部挙上（HOB 30°）により脳灌流圧を維持しながら誤嚥・肺炎を予防する。発熱は脳損傷を拡大するため積極的に解熱処置（アセトアミノフェン等）を行う。血糖 > 180 mg/dL は予後を悪化させるため血糖管理を行う。',
+        monitorFreq:'30分毎',
+        guideline:'脳卒中治療ガイドライン2021 第6章リハビリテーション / AHA/ASA 2019 Acute Ischemic Stroke Guidelines',
+        vitalCat:'base',
+      },
+      {
+        id:'c1', step:'STEP 1', icon:'⬆️',
+        title:'ベッドアップ練習',
+        timeframe:'発症後 24〜48時間（バイタル安定確認後）',
+        onsetHoursMin:24, onsetHoursMax:48,
+        activities:[
+          'ベッドアップ段階的挙上：30°→45°→60°→90°',
+          '各角度で5分間保持、バイタル確認',
+          '起立性低血圧の確認（収縮期10mmHg以上低下に注意）',
+          '上肢・下肢の自動・他動ROM訓練',
+          '呼吸訓練・排痰練習',
+          'コミュニケーション・認知機能評価',
+        ],
+        criteria:[
+          'バイタルサイン安定（SBP 90〜180 mmHg、SpO2 ≥ 92%）',
+          '神経学的症状が安定（24時間以上増悪なし）',
+          '意識レベル：JCS ≤ 10 または命令に応答可能',
+          '体温 ≤ 38.5℃',
+          '重篤な不整脈なし',
+        ],
+        stop:[
+          'SBP > 220 または < 90 mmHg',
+          'SBP が 10 mmHg 以上低下（起立性低血圧）',
+          'SpO2 < 90%',
+          'HR > 130 または < 40 bpm',
+          '意識レベル低下・新規神経症状',
+          '胸痛・著明な呼吸困難',
+          'めまい・嘔気の増悪',
+        ],
+        notes:'初回離床は必ずリハビリスタッフまたは看護師が付き添う。ベッドアップ後5分間は傍らで観察を継続する。起立性低血圧（収縮期10mmHg以上の低下＋症状）が出現した場合は直ちにベッドを水平に戻し、足部を挙上する。',
+        monitorFreq:'練習前・直後・5分後',
+        guideline:'脳卒中治療ガイドライン2021 推奨グレードB / AVERT Trial Lancet 2015（超早期高強度離床は推奨しない）',
+        vitalCat:'base',
+      },
+      {
+        id:'c2', step:'STEP 2', icon:'🪑',
+        title:'端座位練習',
+        timeframe:'発症後 48〜72時間（ベッドアップ安定後）',
+        onsetHoursMin:48, onsetHoursMax:72,
+        activities:[
+          '端座位：ベッドサイドに足を下ろした座位姿勢',
+          '端座位 5〜10分間保持（耐久性に応じて延長）',
+          '静的バランス・動的バランス評価（閉眼・開眼）',
+          '上肢リーチ動作練習',
+          '下肢筋力トレーニング（踵上げ・膝伸展等）',
+          '食事・口腔ケア（座位でのADL）',
+        ],
+        criteria:[
+          'ベッドアップ 90°で5分以上安定保持できる',
+          'SBP 90〜220 mmHg で安定',
+          '神経症状の増悪なし',
+          'SpO2 ≥ 92%',
+        ],
+        stop:[
+          'SBP > 220 または < 90 mmHg',
+          'SpO2 < 90%',
+          '著明な眩暈・失神様症状',
+          '新規の神経症状悪化',
+          'HR > 130 または < 40 bpm',
+        ],
+        notes:'端座位では必ず患側への転落に注意する。特に半側空間無視・感覚障害を有する場合はサポートを十分に行う。坐位耐久性が低い場合は複数回に分けて実施し、徐々に時間を延長する。',
+        monitorFreq:'練習前・10分毎・終了後',
+        guideline:'脳卒中治療ガイドライン2021 第6章 / ESO Early Rehabilitation Guidelines 2022',
+        vitalCat:'base',
+      },
+      {
+        id:'c3', step:'STEP 3', icon:'🧍',
+        title:'立位練習',
+        timeframe:'発症後 72時間〜（端座位安定後）',
+        onsetHoursMin:72, onsetHoursMax:120,
+        activities:[
+          'ベッドサイドでの立位練習（平行棒・手すり使用）',
+          '立位保持 30秒〜1分（段階的に延長）',
+          '体重移動練習（左右・前後）',
+          '立位バランス評価',
+          '移乗動作練習（ベッド↔車椅子）',
+          '病棟トイレまでの移動（歩行器・T字杖使用）',
+        ],
+        criteria:[
+          '端座位 10分以上安定保持',
+          'SBP 90〜220 mmHg',
+          '下肢に体重支持能力あり（MMT ≥ 2以上目安）',
+          '神経症状安定',
+          '認知機能：指示に従える',
+        ],
+        stop:[
+          'SBP > 220 または < 90 mmHg',
+          '起立後に症状出現（めまい・眼前暗黒感・失神）',
+          'SpO2 < 90%',
+          '新規神経症状',
+          'HR > 130 または < 40 bpm',
+          '著明な疼痛（肩・膝関節等）',
+        ],
+        notes:'初回立位は必ず2名以上のスタッフで実施する。患側下肢への荷重が不十分な場合は患側からの補助を行う。重症麻痺例では傾斜台（ティルトテーブル）を先行して用いることも考慮する。',
+        monitorFreq:'立位前・立位中・終了後',
+        guideline:'脳卒中治療ガイドライン2021 / AHA/ASA Stroke Rehabilitation Guidelines 2016',
+        vitalCat:'base',
+      },
+      {
+        id:'c4', step:'STEP 4', icon:'🚶',
+        title:'歩行練習・ADL訓練',
+        timeframe:'発症後 5日目〜（立位安定後）',
+        onsetHoursMin:120, onsetHoursMax:999,
+        activities:[
+          '平行棒内歩行練習',
+          '歩行補助具使用歩行（歩行器・T字杖・4点杖）',
+          '監視・介助歩行（廊下・病棟内）',
+          'ADL練習：食事・整容・更衣・トイレ動作',
+          '階段練習（可能な場合）',
+          '屋内歩行の自立度向上',
+        ],
+        criteria:[
+          '立位 1分以上安定保持',
+          '下肢に十分な荷重能力',
+          'バイタルサイン安定',
+          '認知機能：安全認識あり',
+        ],
+        stop:[
+          'SBP > 220 または < 90 mmHg',
+          'SpO2 < 90%',
+          '転倒リスク増大（めまい・失調増悪）',
+          '新規神経症状',
+          '疲労の著明な増悪',
+        ],
+        notes:'歩行能力の回復には個人差が大きい。FIM・Barthel Indexによる定期的な機能評価を行い、目標を段階的に設定する。退院後の生活環境を考慮した家屋調査・福祉用具の検討も並行して行う。',
+        monitorFreq:'練習前・練習中（5〜10分毎）・終了後',
+        guideline:'脳卒中治療ガイドライン2021 / AHA/ASA 2016 Stroke Rehabilitation',
+        vitalCat:'base',
+      },
+    ],
+  },
+
+  tpa: {
+    name: 'rt-PA 静注療法後',
+    shortName: 'rt-PA後',
+    phases: [
+      {
+        id:'t0', step:'STEP 0', icon:'⚠️',
+        title:'rt-PA投与中・直後 厳重管理期',
+        timeframe:'発症後 0〜24時間（rt-PA投与中〜24時間）',
+        onsetHoursMin:0, onsetHoursMax:24,
+        activities:[
+          '絶対安静：ベッドアップは30°まで',
+          '血圧管理：SBP < 180 mmHg / DBP < 105 mmHg を厳格に維持',
+          'バイタルサイン：rt-PA投与終了後2時間は15分毎、2〜8時間は30分毎',
+          '神経学的評価：最初の2時間は15分毎（NIHSS）',
+          '出血性変換の観察：頭痛増悪・意識変容・血圧急上昇に注意',
+          '末梢静脈路：rt-PA投与側での採血・注射は避ける',
+          '口腔・鼻腔の吸引は最小限に',
+          '尿道カテーテル・経鼻胃管挿入は投与30分後以降に',
+        ],
+        criteria:[
+          'rt-PA投与開始（発症4.5時間以内）',
+          '適応除外なし確認済み',
+          '血圧管理薬の準備',
+        ],
+        stop:[
+          'SBP > 180 mmHg → 即座に降圧処置（目標値達成まで絶対安静）',
+          'DBP > 105 mmHg',
+          '頭痛・嘔吐・血圧急上昇 → 出血性変換を疑い、CT施行',
+          '神経症状の急激な増悪 → rt-PA中止・緊急CT',
+          'SpO2 < 90%',
+          '意識レベル低下',
+        ],
+        notes:'【最重要】rt-PA投与後24時間は出血性変換リスクが最も高い。端座位・立位は禁忌。血圧が180/105 mmHgを超えた場合は担当医に即時報告し、降圧処置を行う。抗血小板薬・抗凝固薬・ヘパリンは投与後24時間は原則使用しない。24時間後にCT/MRIで出血性変換がないことを確認してから離床を検討する。',
+        monitorFreq:'rt-PA中〜2時間後：15分毎 / 2〜8時間：30分毎 / 8〜24時間：1時間毎',
+        guideline:'脳卒中治療ガイドライン2021 rt-PA静注療法 / AHA/ASA 2019 Acute Ischemic Stroke / ECASS III',
+        vitalCat:'tpa',
+      },
+      {
+        id:'t1', step:'STEP 1', icon:'⬆️',
+        title:'慎重ベッドアップ期（出血性変換確認後）',
+        timeframe:'発症後 24〜36時間（24時間後画像確認後）',
+        onsetHoursMin:24, onsetHoursMax:36,
+        activities:[
+          '24時間後CT/MRI：出血性変換のないことを確認',
+          'ベッドアップ段階的挙上：30°→45°→60°→90°（各5分間安定確認）',
+          'SBP を 180 mmHg 未満に維持しながら実施',
+          '他動的ROM訓練（ゆっくり、患者の訴えを確認しながら）',
+          '嚥下評価・嚥下訓練の開始',
+          'コミュニケーション評価',
+        ],
+        criteria:[
+          '24時間後画像（CT/MRI）で出血性変換なし',
+          'SBP < 180 mmHg / DBP < 105 mmHg',
+          '神経症状安定（rt-PA後増悪なし）',
+          'SpO2 ≥ 92%',
+          '意識レベル：JCS ≤ 10',
+          '担当医の許可',
+        ],
+        stop:[
+          'SBP > 180 mmHg（rt-PA後24〜48時間は180を超えないよう厳格管理）',
+          'DBP > 105 mmHg',
+          '新規・増悪した神経症状',
+          'SpO2 < 90%',
+          'HR > 130 または < 40 bpm',
+          '起立性低血圧（SBP 10mmHg以上低下）',
+        ],
+        notes:'rt-PA後24〜48時間はSBP < 180 mmHg の管理を継続する（AHA/ASA推奨）。画像確認なく離床を行わないこと。この時期はAVERT試験の知見から高頻度・高強度の練習は避け、短時間・低強度から開始する。',
+        monitorFreq:'練習前・各角度変換後・終了後5分',
+        guideline:'AHA/ASA 2019 / 脳卒中治療ガイドライン2021 / AVERT Trial（NEJM 2015 correction）',
+        vitalCat:'tpa',
+      },
+      {
+        id:'t2', step:'STEP 2', icon:'🪑',
+        title:'端座位練習',
+        timeframe:'発症後 36〜72時間',
+        onsetHoursMin:36, onsetHoursMax:72,
+        activities:[
+          '端座位 5〜10分（SBP監視下で実施）',
+          '静的・動的バランス評価',
+          'ROM訓練・筋力トレーニング（軽負荷）',
+          '上肢機能訓練',
+          '食事の端座位での摂取（嚥下機能に応じて）',
+        ],
+        criteria:[
+          'ベッドアップ 90°で5分以上安定',
+          'SBP < 180 mmHg で安定',
+          '神経症状の増悪なし',
+          'SpO2 ≥ 92%',
+        ],
+        stop:[
+          'SBP > 180 mmHg（48時間まで厳格管理継続）',
+          'SBP > 220 mmHg（48時間以降）',
+          'SpO2 < 90%',
+          '新規神経症状',
+          'HR > 130 または < 40 bpm',
+        ],
+        notes:'48時間以降は血圧管理目標が「SBP < 180 mmHg」から通常管理（< 220 mmHg）に移行するが、出血性変換リスクを考慮し引き続き慎重に管理する。抗血小板療法は24時間後画像確認後に開始。',
+        monitorFreq:'練習前・10分毎・終了後',
+        guideline:'脳卒中治療ガイドライン2021 / AHA/ASA 2019',
+        vitalCat:'tpa',
+      },
+      {
+        id:'t3', step:'STEP 3', icon:'🧍',
+        title:'立位・歩行練習',
+        timeframe:'発症後 72時間〜（端座位安定後）',
+        onsetHoursMin:72, onsetHoursMax:999,
+        activities:[
+          '平行棒・手すりを使用した立位練習',
+          '歩行練習（歩行補助具使用）',
+          '移乗動作練習',
+          'ADL訓練（食事・更衣・トイレ）',
+        ],
+        criteria:[
+          '端座位 10分以上安定',
+          'SBP 90〜220 mmHg',
+          '神経症状安定',
+          'SpO2 ≥ 92%',
+        ],
+        stop:[
+          'SBP > 220 または < 90 mmHg',
+          'SpO2 < 90%',
+          '新規神経症状',
+          'HR > 130 または < 40 bpm',
+          '転倒リスク増大',
+        ],
+        notes:'rt-PA後72時間以降は保存的治療と同様の管理に移行する。出血性変換の遅発例もあるため、急激な神経症状悪化には引き続き注意する。',
+        monitorFreq:'練習前・練習中・終了後',
+        guideline:'脳卒中治療ガイドライン2021',
+        vitalCat:'base',
+      },
+    ],
+  },
+
+  thrombectomy: {
+    name: '血栓回収術後',
+    shortName: '血栓回収術後',
+    phases: [
+      {
+        id:'e0', step:'STEP 0', icon:'🩹',
+        title:'穿刺部管理・急性期安静',
+        timeframe:'術後 0〜24時間',
+        onsetHoursMin:0, onsetHoursMax:24,
+        activities:[
+          '穿刺部（大腿動脈）の出血・血腫の観察（1〜2時間毎）',
+          '穿刺側下肢：伸展位保持（屈曲禁止）、6〜12時間',
+          '足背動脈触知・皮膚色・皮膚温の確認（2時間毎）',
+          'ベッドアップ 30°まで（穿刺側下肢は水平）',
+          'バイタルサイン 15〜30分毎',
+          '神経学的評価（NIHSS）：2時間毎',
+          '造影剤使用後の水分補給促進',
+          '他動的ROM訓練（非穿刺側・上肢）',
+        ],
+        criteria:[
+          '血栓回収術終了・帰室後',
+          '穿刺部の止血確認',
+          'バイタルサイン安定',
+          '担当医の離床指示',
+        ],
+        stop:[
+          '穿刺部からの出血・血腫拡大 → 即時圧迫・医師報告',
+          '穿刺側下肢の冷感・蒼白・脈拍消失（動脈閉塞を疑う）→ 緊急対応',
+          'SBP > 220 または < 90 mmHg',
+          'SpO2 < 90%',
+          '意識レベル低下・新規神経症状',
+          '頭痛の急激な増悪（過灌流症候群を疑う）',
+        ],
+        notes:'【穿刺部管理が最優先】大腿動脈穿刺後は最低6時間の安静が必要（施設プロトコルに従う）。穿刺側下肢の屈曲は血腫形成・再出血のリスクがあるため厳禁。再灌流後は過灌流症候群（頭痛・痙攣・脳浮腫）に注意する。rt-PA併用例は上記tPAプロトコルも遵守する。',
+        monitorFreq:'穿刺部：1時間毎、バイタル：15〜30分毎',
+        guideline:'日本脳卒中学会 機械的血栓回収療法ガイドライン / AHA/ASA 2018 Mechanical Thrombectomy',
+        vitalCat:'thrombectomy',
+      },
+      {
+        id:'e1', step:'STEP 1', icon:'⬆️',
+        title:'ベッドアップ・端座位',
+        timeframe:'術後 24〜48時間（穿刺部確認後）',
+        onsetHoursMin:24, onsetHoursMax:48,
+        activities:[
+          '穿刺部・足背動脈確認後、ベッドアップ 30°→90°',
+          '端座位 5〜10分（穿刺部症状がないことを確認しながら）',
+          '全身ROM訓練',
+          '上肢・下肢の自動運動',
+          '嚥下評価・嚥下訓練',
+        ],
+        criteria:[
+          '穿刺部：出血・血腫拡大なし',
+          '足背動脈：触知良好',
+          '穿刺側下肢：感覚・運動異常なし',
+          'SBP 90〜220 mmHg（合併症・施設方針による）',
+          '神経症状安定（過灌流症候群症状なし）',
+          '担当医の離床許可',
+        ],
+        stop:[
+          '穿刺部の出血・血腫増大',
+          '穿刺側下肢の虚血症状',
+          'SBP > 220 または < 90 mmHg',
+          '頭痛・痙攣（過灌流症候群の疑い）',
+          '新規・増悪した神経症状',
+          'SpO2 < 90%',
+        ],
+        notes:'血栓回収術後の血圧管理目標は施設プロトコルに従う。完全再灌流（mTICI 2b-3）が得られた場合は低血圧管理（SBP < 160 mmHg）を行う施設もある。過灌流症候群（再灌流後の脳血流過多）に注意し、頭痛・局所症状・血圧上昇があれば即時報告する。',
+        monitorFreq:'練習前・10分毎・終了後',
+        guideline:'日本脳卒中学会 血栓回収ガイドライン / Stroke 2019 Mechanical Thrombectomy',
+        vitalCat:'thrombectomy',
+      },
+      {
+        id:'e2', step:'STEP 2', icon:'🧍',
+        title:'立位・歩行練習',
+        timeframe:'術後 48〜72時間〜',
+        onsetHoursMin:48, onsetHoursMax:999,
+        activities:[
+          '立位練習（平行棒・手すり使用）',
+          '歩行練習（歩行補助具）',
+          '移乗・ADL訓練',
+          '認知・言語・嚥下の集中的リハ',
+        ],
+        criteria:[
+          '端座位 10分以上安定',
+          '穿刺部問題なし',
+          'SBP 90〜220 mmHg',
+          '神経症状安定',
+        ],
+        stop:[
+          'SBP > 220 または < 90 mmHg',
+          'SpO2 < 90%',
+          '新規神経症状',
+          '転倒リスク増大',
+        ],
+        notes:'術後48時間以降は保存的治療と同様の離床プロトコルへ移行する。大きな再灌流が得られた場合でも、梗塞コアの大きさに応じた二次的脳浮腫（術後2〜4日がピーク）に注意する。',
+        monitorFreq:'練習前・中・後',
+        guideline:'脳卒中治療ガイドライン2021 / AHA/ASA',
+        vitalCat:'base',
+      },
+    ],
+  },
+
+  tpa_thr: {
+    name: 'rt-PA + 血栓回収術（ブリッジング）',
+    shortName: 'rt-PA+血栓回収術',
+    phases: [], // generated below
+  },
+
+  cardioembolic: {
+    name: '心原性脳塞栓症',
+    shortName: '心原性塞栓症',
+    phases: [
+      {
+        id:'ce0', step:'STEP 0', icon:'❤️',
+        title:'急性期管理・抗凝固療法開始',
+        timeframe:'発症後 0〜24時間',
+        onsetHoursMin:0, onsetHoursMax:24,
+        activities:[
+          'ベッドアップ 30°（脳浮腫・出血性変換リスク考慮）',
+          '体位変換 2時間毎',
+          '心電図モニタリング（心房細動の持続確認）',
+          '心臓超音波検査（血栓源の確認）',
+          '他動的ROM訓練',
+          '抗凝固療法の開始タイミングは梗塞サイズ・出血リスクを考慮',
+          'バイタルサイン・SpO2 連続監視',
+        ],
+        criteria:[
+          '抗凝固療法の方針決定',
+          '心機能評価済み（心エコー等）',
+          'バイタルサイン安定',
+        ],
+        stop:[
+          'SBP > 180 mmHg（大梗塞・出血性変換リスク高の場合はより低い目標値）',
+          'SpO2 < 90%',
+          '新規神経症状・意識レベル低下',
+          '出血性変換の徴候（頭痛増悪・症状悪化）',
+          '心不全症状の増悪（呼吸困難・浮腫）',
+        ],
+        notes:'心原性脳塞栓症では梗塞が大きく（特にMCA領域全体）、出血性変換リスクが高い。NIHSS ≥ 15 または ASPECTS ≤ 7 の大梗塞では早期抗凝固療法を控え、画像評価後に判断する（CAST、IST study）。心不全合併例は運動負荷に注意し、最初は低強度から。',
+        monitorFreq:'30分毎（心電図・バイタル連続監視）',
+        guideline:'脳卒中治療ガイドライン2021 心原性脳塞栓症 / EHRA/ESC 2020 / 日本循環器学会',
+        vitalCat:'cardioembolic',
+      },
+      {
+        id:'ce1', step:'STEP 1', icon:'⬆️',
+        title:'ベッドアップ・端座位',
+        timeframe:'発症後 24〜72時間',
+        onsetHoursMin:24, onsetHoursMax:72,
+        activities:[
+          'ベッドアップ 段階的（30°→90°）',
+          '端座位 5〜10分',
+          '心拍数・不整脈の確認（抗凝固療法中）',
+          'ROM訓練・嚥下評価',
+        ],
+        criteria:[
+          '出血性変換の画像的否定（CT/MRI）',
+          'SBP 90〜180 mmHg（大梗塞例はより厳格に）',
+          '抗凝固療法の安定開始',
+          '神経症状安定',
+          '心機能の安定確認',
+        ],
+        stop:[
+          'SBP > 180 mmHg（大梗塞の場合）',
+          'SBP > 220 または < 90 mmHg',
+          '出血性変換の症状',
+          '新規神経症状',
+          '心不全症状増悪（SpO2低下、呼吸困難）',
+          'HR > 130 または < 40 bpm',
+        ],
+        notes:'心原性塞栓症で大梗塞を合併する場合、出血性変換リスクが特に高い（発症2〜4日がピーク）。この時期は積極的な離床より慎重な評価を優先する。抗凝固薬（DOACまたはワルファリン）開始後の離床は出血性変換を注意深く観察しながら行う。',
+        monitorFreq:'練習前・10分毎・終了後',
+        guideline:'脳卒中治療ガイドライン2021 / AHA/ASA / 日本不整脈心電学会',
+        vitalCat:'cardioembolic',
+      },
+      {
+        id:'ce2', step:'STEP 2', icon:'🧍',
+        title:'立位・歩行・ADL訓練',
+        timeframe:'発症後 72時間〜',
+        onsetHoursMin:72, onsetHoursMax:999,
+        activities:[
+          '立位・歩行練習',
+          '抗凝固療法継続確認',
+          'ADL訓練・心臓リハ要素を考慮した負荷設定',
+          '再発予防教育（服薬・生活習慣）',
+        ],
+        criteria:[
+          '端座位安定',
+          '出血性変換なし（画像確認）',
+          '抗凝固療法継続中',
+          'SBP 90〜220 mmHg',
+        ],
+        stop:[
+          'SBP > 220 または < 90 mmHg',
+          '新規神経症状',
+          '心不全症状増悪',
+          'SpO2 < 90%',
+        ],
+        notes:'抗凝固療法中は転倒による出血リスクが通常より高い。転倒予防対策（環境整備・適切な補助具）を徹底する。心不全合併例はBorgs自覚的運動強度（RPE）12〜13程度を上限の目安とする。',
+        monitorFreq:'練習前・中・後',
+        guideline:'脳卒中治療ガイドライン2021',
+        vitalCat:'base',
+      },
+    ],
+  },
+
+  // ==========================================================
+  // 脳出血（ICH）
+  // ==========================================================
+
+  ich_cons: {
+    name: '脳出血（保存的治療）',
+    shortName: '保存的',
+    phases: [
+      {
+        id:'h0', step:'STEP 0', icon:'🛏️',
+        title:'安静・血腫増大の監視',
+        timeframe:'発症後 0〜24時間',
+        onsetHoursMin:0, onsetHoursMax:24,
+        activities:[
+          'ベッドアップ 30°（頭蓋内圧・誤嚥を考慮）',
+          '体位変換 2時間毎（褥瘡・肺合併症予防）',
+          '他動的ROM訓練（愛護的に・短時間）',
+          '呼吸練習・ポジショニング',
+          '嚥下スクリーニング（意識清明な場合）',
+          '降圧療法下での血圧監視：SBP 140 mmHg 未満を目標',
+          '意識レベル・瞳孔・神経症状の評価（1〜2時間毎）',
+        ],
+        criteria:[
+          '入院・降圧療法開始済み',
+          '抗凝固薬内服例は中和療法の実施を確認',
+          'バイタルサイン・意識レベルの記録',
+          '担当医による治療方針（保存的）決定済み',
+        ],
+        stop:[
+          'SBP > 160 mmHg（降圧中にもかかわらず上昇）',
+          'SBP < 110 mmHg（過度の降圧）',
+          '意識レベル低下（GCS 2点以上低下・JCS増悪）',
+          '頭痛の増悪・嘔吐・瞳孔不同（血腫増大・頭蓋内圧亢進を疑う）',
+          '新規神経症状の出現・麻痺の増悪',
+          'SpO2 < 90%',
+        ],
+        notes:'血腫増大は発症6時間以内に多く、24時間以内まで起こり得る。この時期は積極的な離床を行わず、血圧管理と神経症状の観察を最優先とする。発症24時間以内の高強度な離床は推奨されない（AHA/ASA 2022）。血腫量が多い・脳室穿破・水頭症・テント下出血（小脳・脳幹）の例は、離床開始時期を医師と個別に相談する。',
+        monitorFreq:'30分〜1時間毎（意識・瞳孔を含む）',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023）脳出血 / AHA/ASA 2022 Spontaneous ICH Guideline / INTERACT2・ATACH-2',
+        vitalCat:'ich',
+      },
+      {
+        id:'h1', step:'STEP 1', icon:'⬆️',
+        title:'ベッドアップ練習（血腫安定確認後）',
+        timeframe:'発症後 24〜48時間（再検CTで血腫増大なし）',
+        onsetHoursMin:24, onsetHoursMax:48,
+        activities:[
+          '再検CTで血腫増大がないことを確認',
+          'ベッドアップ段階的挙上：30°→45°→60°→90°（各5分保持）',
+          '各角度で血圧・意識レベル・頭痛の有無を確認',
+          '上下肢の自動・他動ROM訓練',
+          '嚥下評価・口腔ケア',
+          'コミュニケーション・高次脳機能のスクリーニング',
+        ],
+        criteria:[
+          '再検CT（発症24時間前後）で血腫増大なし',
+          'SBP 110〜160 mmHg で安定（目標は140未満）',
+          '24時間以上、意識レベル・神経症状の増悪なし',
+          '頭痛・嘔吐の増悪なし',
+          '担当医の離床許可',
+        ],
+        stop:[
+          'SBP > 160 mmHg または < 110 mmHg',
+          'ベッドアップでSBPが20 mmHg以上低下、または症状を伴う低下',
+          '意識レベル低下・新規神経症状',
+          '頭痛・嘔気の増悪',
+          'HR > 130 または < 40 bpm',
+          'SpO2 < 90%',
+        ],
+        notes:'離床時の血圧上昇（いきみ・疼痛・不安）にも注意する。血腫周囲の浮腫は数日〜2週間かけて増大することがあり、神経症状の遅れた悪化に注意する。初回は必ず看護師またはリハスタッフが付き添う。',
+        monitorFreq:'練習前・各角度変換後・終了後5分',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023） / AHA/ASA 2022 ICH Guideline',
+        vitalCat:'ich',
+      },
+      {
+        id:'h2', step:'STEP 2', icon:'🪑',
+        title:'端座位練習',
+        timeframe:'発症後 48〜72時間（ベッドアップ安定後）',
+        onsetHoursMin:48, onsetHoursMax:72,
+        activities:[
+          '端座位 5〜10分保持（耐久性に応じて延長）',
+          '静的・動的座位バランス評価',
+          '上肢リーチ・体幹訓練',
+          '下肢自動運動（踵上げ・膝伸展）',
+          '座位での食事・整容',
+        ],
+        criteria:[
+          'ベッドアップ 90°で5分以上安定',
+          'SBP 110〜160 mmHg',
+          '神経症状・意識レベルの増悪なし',
+          'SpO2 ≥ 92%',
+        ],
+        stop:[
+          'SBP > 160 mmHg または < 110 mmHg',
+          '起立性低血圧（SBP 20 mmHg以上低下・めまい）',
+          '意識レベル低下・新規神経症状',
+          '頭痛・嘔吐の出現',
+          'HR > 130 または < 40 bpm',
+        ],
+        notes:'半側空間無視・感覚障害・失調（小脳出血）がある場合は転落に特に注意する。発症7日間はSBP 140 mmHg未満の管理を継続するのが一般的。',
+        monitorFreq:'練習前・10分毎・終了後',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023）',
+        vitalCat:'ich',
+      },
+      {
+        id:'h3', step:'STEP 3', icon:'🧍',
+        title:'立位・移乗練習',
+        timeframe:'発症後 72時間〜7日',
+        onsetHoursMin:72, onsetHoursMax:168,
+        activities:[
+          '平行棒・手すりでの立位練習（30秒〜1分から）',
+          '体重移動・立位バランス練習',
+          '移乗動作練習（ベッド↔車椅子）',
+          '重症例は長下肢装具・ティルトテーブルの活用を検討',
+        ],
+        criteria:[
+          '端座位 10分以上安定',
+          'SBP 110〜160 mmHg',
+          '神経症状安定',
+          '指示に従える（または安全に介助できる）',
+        ],
+        stop:[
+          'SBP > 160 mmHg または < 110 mmHg',
+          '起立後のめまい・眼前暗黒感',
+          '意識レベル低下・新規神経症状',
+          'SpO2 < 90%',
+          'HR > 130 または < 40 bpm',
+        ],
+        notes:'初回立位は2名以上で実施する。立位でのいきみ（バルサルバ）による血圧上昇を避けるため、呼吸を止めないよう声かけする。',
+        monitorFreq:'立位前・立位中・終了後',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023） / AHA/ASA 2016 Stroke Rehabilitation',
+        vitalCat:'ich',
+      },
+      {
+        id:'h4', step:'STEP 4', icon:'🚶',
+        title:'歩行練習・ADL訓練',
+        timeframe:'発症後 7日目〜',
+        onsetHoursMin:168, onsetHoursMax:999,
+        activities:[
+          '平行棒内歩行 → 補助具歩行 → 病棟内歩行',
+          'ADL練習：食事・整容・更衣・トイレ動作',
+          '階段練習（可能な場合）',
+          '再発予防教育：血圧管理（慢性期目標 130/80 mmHg 未満）',
+        ],
+        criteria:[
+          '立位 1分以上安定',
+          'バイタルサイン安定',
+          '神経症状安定',
+        ],
+        stop:[
+          'SBP > 180 mmHg または < 90 mmHg',
+          'SpO2 < 90%',
+          '新規神経症状',
+          '転倒リスク増大（めまい・失調の増悪）',
+        ],
+        notes:'脳出血の再発予防には血圧管理が最も重要。FIM・Barthel Indexで定期評価し、退院先・生活環境を考慮した目標を設定する。',
+        monitorFreq:'練習前・練習中（5〜10分毎）・終了後',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023） / AHA/ASA 2022 ICH Guideline',
+        vitalCat:'ich_late',
+      },
+    ],
+  },
+
+  ich_surg: {
+    name: '脳出血（開頭・内視鏡的血腫除去術後）',
+    shortName: '血腫除去術後',
+    phases: [
+      {
+        id:'hs0', step:'STEP 0', icon:'🩹',
+        title:'術後管理・安静',
+        timeframe:'術後 0〜24時間',
+        onsetHoursMin:0, onsetHoursMax:24,
+        activities:[
+          'ベッドアップは医師指示の角度（一般に15〜30°）',
+          '術創・血腫腔ドレーンの観察（排液量・性状）',
+          '体位変換 2時間毎（ドレーン・ライン類の事故抜去に注意）',
+          '他動的ROM訓練（愛護的に）',
+          '呼吸練習・排痰援助',
+          '意識レベル・瞳孔・神経症状の評価（1時間毎）',
+        ],
+        criteria:[
+          '手術終了・帰室後',
+          '術後CTで再出血なし（施設方針による）',
+          '血圧管理目標を医師と確認済み',
+        ],
+        stop:[
+          'SBP > 160 mmHg または < 110 mmHg',
+          '意識レベル低下・瞳孔不同（術後再出血を疑う）',
+          'ドレーン排液の急増・新鮮血性化',
+          '頭痛・嘔吐の増悪',
+          '痙攣発作',
+          'SpO2 < 90%',
+        ],
+        notes:'術後再出血は術後24時間以内に多い。外減圧（骨弁除去）を行った場合は、減圧側を下にしない・頭部保護（保護帽）を徹底する。ドレーンの扱い（クランプの可否）は必ず医師に確認する。',
+        monitorFreq:'30分〜1時間毎',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023）脳出血の外科治療 / AHA/ASA 2022 ICH Guideline',
+        vitalCat:'ich',
+      },
+      {
+        id:'hs1', step:'STEP 1', icon:'⬆️',
+        title:'ベッドアップ・端座位',
+        timeframe:'術後 24〜72時間（術後CT確認・ドレーン抜去後が目安）',
+        onsetHoursMin:24, onsetHoursMax:72,
+        activities:[
+          'ベッドアップ段階的挙上：30°→60°→90°',
+          '端座位 5〜10分（術創・頭痛の確認をしながら）',
+          '上下肢の自動・他動ROM訓練',
+          '嚥下評価・嚥下訓練',
+          '高次脳機能のスクリーニング',
+        ],
+        criteria:[
+          '術後CTで再出血・血腫増大なし',
+          '血腫腔ドレーン抜去済み、または医師が離床を許可',
+          'SBP 110〜160 mmHg',
+          '意識レベル・神経症状の増悪なし',
+        ],
+        stop:[
+          'SBP > 160 mmHg または < 110 mmHg',
+          '起立性低血圧（SBP 20 mmHg以上低下＋症状）',
+          '意識レベル低下・新規神経症状',
+          '術創からの出血・髄液漏',
+          '頭痛・嘔吐の増悪',
+        ],
+        notes:'外減圧後は端座位・立位で減圧部の陥凹（sinking skin flap）や頭痛・意識変化に注意する。術後は疼痛による血圧上昇があるため、鎮痛の状況を確認してから離床する。',
+        monitorFreq:'練習前・10分毎・終了後',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023）',
+        vitalCat:'ich',
+      },
+      {
+        id:'hs2', step:'STEP 2', icon:'🧍',
+        title:'立位・移乗・歩行練習',
+        timeframe:'術後 72時間〜',
+        onsetHoursMin:72, onsetHoursMax:999,
+        activities:[
+          '立位練習（平行棒・手すり）',
+          '移乗動作練習',
+          '歩行練習（補助具・装具を活用）',
+          'ADL訓練',
+        ],
+        criteria:[
+          '端座位 10分以上安定',
+          'SBP 110〜160 mmHg（発症7日以降は施設方針に従い緩和）',
+          '神経症状安定',
+        ],
+        stop:[
+          'SBP > 160 mmHg（発症7日まで）',
+          'SBP < 110 mmHg・起立時の症状',
+          '意識レベル低下・新規神経症状',
+          'SpO2 < 90%',
+          '転倒リスク増大',
+        ],
+        notes:'開頭術後は術後てんかん発作に注意する。外減圧例は骨弁を戻すまで（頭蓋形成術まで）保護帽を着用し、転倒予防を徹底する。',
+        monitorFreq:'練習前・中・後',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023）',
+        vitalCat:'ich',
+      },
+    ],
+  },
+
+  ich_evd: {
+    name: '脳出血（脳室ドレナージ留置）',
+    shortName: '脳室ドレナージ',
+    phases: [
+      {
+        id:'hv0', step:'STEP 0', icon:'🧪',
+        title:'ドレーン管理・安静',
+        timeframe:'留置後 0〜24時間',
+        onsetHoursMin:0, onsetHoursMax:24,
+        activities:[
+          'ドレーン設定圧（外耳孔基準）・排液量・性状・拍動の確認（1時間毎）',
+          'ベッドアップは医師指示の角度で固定（角度変更でドレーン圧が変わる）',
+          '体位変換時は医師指示に従いクランプ→体位変換→ゼロ点再設定→開放',
+          '他動的ROM訓練（ドレーンに注意して愛護的に）',
+          '意識レベル・瞳孔の評価（1時間毎）',
+        ],
+        criteria:[
+          'ドレーン留置・帰室後',
+          '設定圧・管理方法が医師から指示されている',
+          'バイタルサイン安定',
+        ],
+        stop:[
+          'ドレーン排液の急増（オーバードレナージ）・急な停止（閉塞）',
+          '排液の新鮮血性化・混濁（再出血・感染を疑う）',
+          '頭蓋内圧 > 20 mmHg の持続（ICP測定時）',
+          '意識レベル低下・瞳孔不同',
+          'SBP > 160 mmHg または < 110 mmHg',
+        ],
+        notes:'【ドレーン管理が最優先】クランプのし忘れ（過剰排液→頭痛・意識低下・硬膜下血腫）と開放のし忘れ（頭蓋内圧上昇）は重大事故につながる。ドレーンを扱う前後で必ず看護師とダブルチェックする。',
+        monitorFreq:'1時間毎（排液量・意識・瞳孔）',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023）脳室内出血・水頭症 / AHA/ASA 2022 ICH Guideline',
+        vitalCat:'ich',
+      },
+      {
+        id:'hv1', step:'STEP 1', icon:'⬆️',
+        title:'ドレーン留置中のベッドアップ',
+        timeframe:'発症後 24〜72時間（医師許可後）',
+        onsetHoursMin:24, onsetHoursMax:72,
+        activities:[
+          '医師にクランプ可否・クランプ可能時間を確認',
+          'クランプ後にベッドアップ段階的挙上：30°→60°→90°',
+          '終了後は元の角度に戻し、ゼロ点再設定→開放→拍動・排液を確認',
+          '上下肢の自動・他動ROM訓練',
+          '嚥下評価',
+        ],
+        criteria:[
+          '再検CTで血腫増大・水頭症の悪化なし',
+          '医師がクランプ下での離床を許可',
+          'SBP 110〜160 mmHg',
+          '意識レベルの増悪なし',
+        ],
+        stop:[
+          'クランプ中の頭痛・嘔気・意識レベル低下（頭蓋内圧上昇）',
+          'SBP > 160 mmHg または < 110 mmHg',
+          '新規神経症状',
+          'ドレーン刺入部からの髄液漏・事故抜去',
+          'SpO2 < 90%',
+        ],
+        notes:'クランプ中は髄液が排出されないため、頭蓋内圧上昇の症状に注意し、許可された時間内で終了する。ラインの引っ張りを防ぐため、ドレーンの位置を確認しながら実施する。',
+        monitorFreq:'練習前・角度変換毎・終了後（ドレーン再開放の確認を含む）',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023）',
+        vitalCat:'ich',
+      },
+      {
+        id:'hv2', step:'STEP 2', icon:'🪑',
+        title:'端座位（留置中は医師許可時）',
+        timeframe:'発症後 72時間〜（またはドレーン抜去後）',
+        onsetHoursMin:72, onsetHoursMax:168,
+        activities:[
+          '端座位 5〜10分（留置中はクランプ下）',
+          '座位バランス評価・体幹訓練',
+          'ドレーン抜去後は髄液漏・水頭症症状の観察',
+        ],
+        criteria:[
+          'ベッドアップ 90°で安定',
+          '医師の許可（留置中はクランプ下での端座位許可）',
+          'SBP 110〜160 mmHg',
+          '神経症状安定',
+        ],
+        stop:[
+          'クランプ中の頭蓋内圧上昇症状',
+          'SBP > 160 mmHg または < 110 mmHg',
+          '意識レベル低下・新規神経症状',
+          '抜去部からの髄液漏',
+        ],
+        notes:'ドレーン抜去後24〜48時間は、水頭症の再燃（意識低下・頭痛・嘔吐）や刺入部からの髄液漏に注意する。',
+        monitorFreq:'練習前・10分毎・終了後',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023）',
+        vitalCat:'ich',
+      },
+      {
+        id:'hv3', step:'STEP 3', icon:'🚶',
+        title:'立位・歩行・ADL訓練（抜去後）',
+        timeframe:'ドレーン抜去後〜',
+        onsetHoursMin:168, onsetHoursMax:999,
+        activities:[
+          '立位・移乗練習',
+          '歩行練習（補助具・装具）',
+          'ADL訓練',
+          '遅発性水頭症のサイン（歩行障害・認知低下・尿失禁）の観察',
+        ],
+        criteria:[
+          'ドレーン抜去済み、水頭症の再燃なし',
+          '端座位 10分以上安定',
+          'バイタルサイン安定',
+        ],
+        stop:[
+          'SBP > 180 mmHg または < 90 mmHg',
+          '意識レベル低下・新規神経症状',
+          '頭痛・嘔吐の出現',
+          'SpO2 < 90%',
+        ],
+        notes:'脳室穿破例では、数週間後に水頭症が遅れて出ること（シャント術が必要な場合がある）がある。歩行・認知・排尿の変化を記録し、変化があれば医師に報告する。',
+        monitorFreq:'練習前・中・後',
+        guideline:'脳卒中治療ガイドライン2021（改訂2023）',
+        vitalCat:'ich_late',
+      },
+    ],
+  },
+
+  // くも膜下出血（sah_clip / sah_coil）は下で生成
+  sah_clip: { name:'くも膜下出血（クリッピング術後）', shortName:'クリッピング', phases:[] },
+  sah_coil: { name:'くも膜下出血（コイル塞栓術後）', shortName:'コイル塞栓', phases:[] },
+};
+
+// ============================================================
+// くも膜下出血 フェーズ生成（クリッピング／コイルで STEP 1 のみ異なる）
+// ============================================================
+
+function buildSahPhases(method){
+  const pre = {
+    id:'s0', step:'STEP 0', icon:'⚠️',
+    title:'動脈瘤処置前 — 再破裂予防の絶対安静',
+    timeframe:'発症〜動脈瘤処置まで（通常72時間以内に処置）',
+    onsetHoursMin:0, onsetHoursMax:24,
+    activities:[
+      '絶対安静：離床・端座位は行わない',
+      '鎮痛・鎮静・降圧（SBP 160 mmHg 未満を目安）',
+      '暗く静かな環境・刺激を最小限に（吸引・体位変換も必要最小限）',
+      '呼吸管理・ポジショニング（医師が許可した範囲）',
+      '意識レベル・瞳孔・頭痛の評価',
+    ],
+    criteria:[
+      '動脈瘤が未処置であることを確認',
+      'リハ介入（ポジショニング等）の可否を医師に確認',
+    ],
+    stop:[
+      '動脈瘤処置前は離床そのものが禁忌',
+      'SBP > 160 mmHg',
+      '頭痛の急激な増悪・意識低下（再破裂を疑う）',
+      '嘔吐・痙攣',
+    ],
+    notes:'【最重要】未処置の破裂脳動脈瘤は再破裂（発症24時間以内、特に6時間以内に多い）すると予後が著しく悪化する。動脈瘤の処置が終わるまでは、刺激となる介入を行わない。処置後は直ちにSTEP 1へ進む。',
+    monitorFreq:'15〜30分毎（意識・瞳孔・血圧）',
+    guideline:'脳卒中治療ガイドライン2021（改訂2023）くも膜下出血 / AHA/ASA 2023 aSAH Guideline',
+    vitalCat:'sah_pre',
+  };
+
+  const step1 = method==='clip' ? {
+    id:'s1', step:'STEP 1', icon:'⬆️',
+    title:'クリッピング術後 — ベッドアップ・端座位',
+    timeframe:'術翌日〜発症 Day 3',
+    onsetHoursMin:24, onsetHoursMax:72,
+    activities:[
+      '術後CTで出血・脳浮腫・水頭症の悪化がないことを確認',
+      'ベッドアップ段階的挙上：30°→60°→90°',
+      '端座位 5〜10分（医師許可後）',
+      '上下肢の自動・他動ROM訓練',
+      '嚥下評価・口腔ケア',
+    ],
+    criteria:[
+      'クリッピング術で動脈瘤処置済み',
+      '術後CTで新たな出血・著明な浮腫なし',
+      'SBP 100〜160 mmHg、低血圧なし',
+      '意識レベル・神経症状の増悪なし',
+      '担当医の離床許可',
+    ],
+    stop:[
+      'SBP < 100 mmHg、または離床でSBP 20 mmHg以上低下',
+      'SBP > 180 mmHg',
+      '意識レベル低下・新規神経症状',
+      '術創からの出血・髄液漏',
+      '頭痛・嘔吐の増悪',
+      'SpO2 < 90%',
+    ],
+    notes:'開頭術後は疼痛・術後てんかん発作に注意する。動脈瘤処置後は「降圧よりも低血圧・脱水を避ける」管理に変わる（脳血管攣縮に備えるため）。',
+    monitorFreq:'練習前・角度変換毎・終了後',
+    guideline:'脳卒中治療ガイドライン2021（改訂2023） / AHA/ASA 2023 aSAH Guideline',
+    vitalCat:'sah_post',
+  } : {
+    id:'s1', step:'STEP 1', icon:'⬆️',
+    title:'コイル塞栓術後 — 穿刺部管理・ベッドアップ',
+    timeframe:'術翌日〜発症 Day 3',
+    onsetHoursMin:24, onsetHoursMax:72,
+    activities:[
+      '穿刺部（大腿動脈・橈骨動脈）の出血・血腫の確認、安静解除の指示確認',
+      '大腿穿刺の場合：安静解除まで穿刺側下肢の屈曲を避ける',
+      '足背動脈（または橈骨動脈）の触知・皮膚色の確認',
+      'ベッドアップ段階的挙上：30°→60°→90°',
+      '端座位 5〜10分（医師許可後）',
+      '上下肢ROM訓練・嚥下評価',
+    ],
+    criteria:[
+      'コイル塞栓術で動脈瘤処置済み',
+      '穿刺部：出血・血腫拡大なし、安静解除済み',
+      '術後画像で新たな出血なし',
+      'SBP 100〜160 mmHg、低血圧なし',
+      '担当医の離床許可',
+    ],
+    stop:[
+      '穿刺部からの出血・血腫拡大 → 圧迫・医師報告',
+      '穿刺側の冷感・蒼白・脈拍消失',
+      'SBP < 100 mmHg、または離床でSBP 20 mmHg以上低下',
+      'SBP > 180 mmHg',
+      '意識レベル低下・新規神経症状',
+      'SpO2 < 90%',
+    ],
+    notes:'ステント併用例では抗血小板薬2剤併用中のことが多く、転倒・打撲による出血に注意する。動脈瘤処置後は「降圧よりも低血圧・脱水を避ける」管理に変わる。',
+    monitorFreq:'穿刺部：安静解除まで1〜2時間毎 / 練習前・中・後',
+    guideline:'脳卒中治療ガイドライン2021（改訂2023） / AHA/ASA 2023 aSAH Guideline',
+    vitalCat:'sah_post',
+  };
+
+  const spasm = {
+    id:'s2', step:'STEP 2', icon:'🪑',
+    title:'脳血管攣縮期 — 慎重に離床を継続',
+    timeframe:'発症 Day 4〜14（攣縮のピークは Day 7〜10 前後）',
+    onsetHoursMin:72, onsetHoursMax:336,
+    activities:[
+      '端座位 → 車椅子座位 → 立位へ段階的に進める',
+      '離床前後で意識レベル・言語・麻痺の変化を必ず確認',
+      '起立時の血圧低下を避ける（段階的に・下肢の運動を先行）',
+      '水分出納・Na値（低Na血症）の確認',
+      '上下肢筋力訓練・ADL練習（座位中心）',
+    ],
+    criteria:[
+      '前回離床から神経症状の変化なし',
+      'SBP 100〜180 mmHg、低血圧なし',
+      '脱水なし（水分出納・Na値を確認）',
+      '攣縮の徴候（新規麻痺・失語・意識低下）なし',
+      '担当医が攣縮期の離床を許可',
+    ],
+    stop:[
+      '新規の麻痺・失語・意識低下（脳血管攣縮を疑う）→ 直ちに臥位に戻し医師報告',
+      'SBP < 100 mmHg、または離床でSBP 20 mmHg以上低下',
+      'SBP > 180 mmHg',
+      'SpO2 < 90%・呼吸困難（肺水腫の可能性）',
+      '頭痛・嘔吐の増悪、意識変化（水頭症を疑う）',
+    ],
+    notes:'早期離床は攣縮期でも安全に行え、重度の血管攣縮が減ったという報告がある（Karic ら 2017）。ただし「離床中・離床後の新たな神経症状」は攣縮のサインであり、見逃さないことが最重要。低血圧・脱水は攣縮による脳虚血を悪化させる。クラゾセンタン投与中は体液貯留・肺水腫に注意（SpO2・呼吸状態・体重）。',
+    monitorFreq:'練習前・練習中（5〜10分毎）・終了後（神経所見を含む）',
+    guideline:'AHA/ASA 2023 aSAH Guideline / 脳卒中治療ガイドライン2021（改訂2023） / Karic T, et al. J Neurosurg 2017',
+    vitalCat:'sah_post',
+  };
+
+  const late = {
+    id:'s3', step:'STEP 3', icon:'🚶',
+    title:'攣縮期後 — 歩行・ADL訓練',
+    timeframe:'発症 Day 15〜',
+    onsetHoursMin:336, onsetHoursMax:999,
+    activities:[
+      '立位・歩行練習（補助具・装具を活用）',
+      'ADL訓練・階段練習',
+      '高次脳機能（注意・記憶・遂行機能）の評価と訓練',
+      '遅発性水頭症のサイン（歩行障害・認知低下・尿失禁）の観察',
+    ],
+    criteria:[
+      '攣縮期を過ぎ神経症状が安定',
+      'バイタルサイン安定',
+      'ドレーン抜去済み（留置例）',
+    ],
+    stop:[
+      'SBP > 180 mmHg または < 90 mmHg',
+      '新規神経症状',
+      '頭痛・嘔吐・意識変化',
+      'SpO2 < 90%',
+      '転倒リスク増大',
+    ],
+    notes:'くも膜下出血後は、身体機能がよくても高次脳機能障害・疲れやすさ・気分障害が残ることが多い。数週〜数か月後の正常圧水頭症（シャント術の適応）にも注意し、歩行・認知・排尿の変化を記録する。',
+    monitorFreq:'練習前・中・後',
+    guideline:'AHA/ASA 2023 aSAH Guideline / 脳卒中治療ガイドライン2021（改訂2023）',
+    vitalCat:'sah_post',
+  };
+
+  return [pre, step1, spasm, late];
+}
+
+PROTOCOLS.sah_clip.phases = buildSahPhases('clip');
+PROTOCOLS.sah_coil.phases = buildSahPhases('coil');
+
+// ドレーン留置あり（くも膜下出血）のときに各フェーズへ追加する内容
+const SAH_DRAIN_ADDON = {
+  activities:[
+    '【ドレーン】設定圧・排液量・性状・拍動を離床前後に確認',
+    '【ドレーン】離床時は医師指示に従いクランプ→実施→ゼロ点再設定→開放（看護師とダブルチェック）',
+  ],
+  criteria:[
+    '【ドレーン】離床時の扱い（クランプ可否・時間）を医師に確認済み',
+  ],
+  stop:[
+    '【ドレーン】排液量の急増・急減、性状変化（新鮮血性化・混濁）',
+    '【ドレーン】クランプ中の頭痛・嘔気・意識低下（頭蓋内圧上昇）',
+    '【ドレーン】刺入部の髄液漏・事故抜去',
+  ],
+  notes:'【ドレーン留置中】クランプ忘れは過剰排液（頭痛・意識低下・硬膜下血腫）、開放忘れは頭蓋内圧上昇の原因になる。腰椎ドレーンは過剰排液で脳ヘルニアの危険があるため、離床中の頭の高さの変化に特に注意する。',
+};
+
+// ============================================================
+// 病型 → 治療法
+// ============================================================
+
+const STROKE_TYPES = {
+  infarct: {
+    name:'脳梗塞', icon:'🧠', sub:'虚血性脳卒中', sev:'sev-infarct',
+    treatments:[
+      { id:'conservative',  icon:'🩺', name:'保存的治療',         sub:'抗血小板・抗凝固療法のみ' },
+      { id:'tpa',           icon:'💉', name:'rt-PA 静注療法',     sub:'血栓溶解療法（発症4.5時間以内）' },
+      { id:'thrombectomy',  icon:'🔬', name:'血栓回収術',         sub:'機械的血栓除去（大血管閉塞）' },
+      { id:'tpa_thr',       icon:'⚕️', name:'rt-PA + 血栓回収術', sub:'ブリッジング療法' },
+      { id:'cardioembolic', icon:'❤️', name:'心原性脳塞栓症',     sub:'心房細動等・抗凝固療法' },
+    ],
+  },
+  ich: {
+    name:'脳出血', icon:'🩸', sub:'脳実質内出血', sev:'sev-ich',
+    treatments:[
+      { id:'ich_cons', icon:'🩺', name:'保存的治療',       sub:'降圧療法（SBP 140未満目標）' },
+      { id:'ich_surg', icon:'🔬', name:'血腫除去術',       sub:'開頭・内視鏡的血腫除去術' },
+      { id:'ich_evd',  icon:'🧪', name:'脳室ドレナージ',   sub:'脳室穿破・水頭症' },
+    ],
+  },
+  sah: {
+    name:'くも膜下出血', icon:'⚡', sub:'主に脳動脈瘤破裂', sev:'sev-sah',
+    treatments:[
+      { id:'sah_clip', icon:'🔧', name:'クリッピング術', sub:'開頭による動脈瘤頸部クリップ' },
+      { id:'sah_coil', icon:'🌀', name:'コイル塞栓術',   sub:'血管内治療（ステント併用含む）' },
+    ],
+    drainOption:true,
+  },
+};
+
+// ブリッジング = rt-PA後フェーズ + 術後フェーズを統合
+PROTOCOLS.tpa_thr.phases = [
+  { ...PROTOCOLS.tpa.phases[0], notes: PROTOCOLS.tpa.phases[0].notes + '\n\n【血栓回収術後追加事項】穿刺部（大腿動脈）の安静・出血確認を同時に行う。穿刺側下肢は伸展位保持。' },
+  { ...PROTOCOLS.thrombectomy.phases[1] },
+  { ...PROTOCOLS.thrombectomy.phases[2] },
+];
+
+// ============================================================
+// VITAL THRESHOLDS
+// ============================================================
+
+const VITAL_THRESHOLDS = {
+  base: {
+    sbp:  { ok:[90,180], warn:[80,220], dangerHigh:220, dangerLow:80, label:'目標: 90〜220 mmHg', stopMsg:'SBP > 220 または < 90 → 離床中止' },
+    dbp:  { ok:[40,120], warn:[30,130], dangerHigh:130, dangerLow:30, label:'目標: ≤ 120 mmHg', stopMsg:'DBP > 130 → 医師報告' },
+    hr:   { ok:[50,120], warn:[40,130], dangerHigh:130, dangerLow:40, label:'目標: 50〜120 bpm', stopMsg:'HR > 130 または < 40 → 離床中止' },
+    spo2: { ok:[88,100], dangerLow:88, label:'目標: ≥ 88%（88〜100 正常範囲）', stopMsg:'SpO2 < 88% → 離床中止・酸素投与' },
+    temp: { ok:[35,37.5], warn:[37.5,38.5], dangerHigh:38.5, label:'目標: ≤ 38.5℃', stopMsg:'体温 > 38.5℃ → 解熱処置後に再評価' },
+    rr:   { ok:[12,20], warn:[20,25], dangerHigh:25, label:'目標: 12〜25 回/分', stopMsg:'呼吸数 > 25 → 原因検索・離床中止' },
+  },
+  tpa: {
+    sbp:  { ok:[90,160], warn:[80,180], dangerHigh:180, dangerLow:80, label:'【rt-PA後】目標: SBP < 180 mmHg（厳格管理）', stopMsg:'SBP > 180 mmHg → 即時降圧・離床禁止' },
+    dbp:  { ok:[40,100], warn:[30,105], dangerHigh:105, dangerLow:30, label:'【rt-PA後】目標: DBP < 105 mmHg', stopMsg:'DBP > 105 mmHg → 降圧処置' },
+    hr:   { ok:[50,120], warn:[40,130], dangerHigh:130, dangerLow:40, label:'目標: 50〜120 bpm', stopMsg:'HR > 130 または < 40 → 離床中止' },
+    spo2: { ok:[88,100], dangerLow:88, label:'目標: ≥ 88%（88〜100 正常範囲）', stopMsg:'SpO2 < 88% → 離床禁止・酸素投与' },
+    temp: { ok:[35,37.5], warn:[37.5,38.5], dangerHigh:38.5, label:'目標: ≤ 38.5℃', stopMsg:'体温 > 38.5℃ → 解熱処置' },
+    rr:   { ok:[12,20], warn:[20,25], dangerHigh:25, label:'目標: 12〜25 回/分', stopMsg:'呼吸数 > 25 → 原因検索' },
+  },
+  thrombectomy: {
+    sbp:  { ok:[90,160], warn:[80,180], dangerHigh:180, dangerLow:80, label:'【血栓回収術後】施設方針による（目安: SBP < 160〜180 mmHg）', stopMsg:'SBP > 180 mmHg → 担当医に確認' },
+    dbp:  { ok:[40,110], warn:[30,120], dangerHigh:120, dangerLow:30, label:'目標: ≤ 110 mmHg', stopMsg:'DBP > 120 → 降圧処置' },
+    hr:   { ok:[50,120], warn:[40,130], dangerHigh:130, dangerLow:40, label:'目標: 50〜120 bpm', stopMsg:'HR > 130 または < 40 → 離床中止' },
+    spo2: { ok:[88,100], dangerLow:88, label:'目標: ≥ 88%（88〜100 正常範囲）', stopMsg:'SpO2 < 88% → 離床禁止' },
+    temp: { ok:[35,37.5], warn:[37.5,38.5], dangerHigh:38.5, label:'目標: ≤ 38.5℃', stopMsg:'体温 > 38.5℃ → 解熱処置' },
+    rr:   { ok:[12,20], warn:[20,25], dangerHigh:25, label:'目標: 12〜25 回/分', stopMsg:'呼吸数 > 25 → 原因検索' },
+  },
+  cardioembolic: {
+    sbp:  { ok:[90,160], warn:[80,180], dangerHigh:180, dangerLow:80, label:'【心原性】大梗塞：SBP < 180 mmHg 管理推奨', stopMsg:'SBP > 180 mmHg（大梗塞例）→ 離床中止・降圧処置' },
+    dbp:  { ok:[40,110], warn:[30,120], dangerHigh:120, dangerLow:30, label:'目標: ≤ 110 mmHg', stopMsg:'DBP > 120 → 降圧処置' },
+    hr:   { ok:[50,100], warn:[40,130], dangerHigh:130, dangerLow:40, label:'心房細動管理下：HR 50〜100 bpm 目標', stopMsg:'HR > 130 または < 40 → 離床中止・抗不整脈薬確認' },
+    spo2: { ok:[88,100], dangerLow:88, label:'目標: ≥ 88%（88〜100 正常範囲）', stopMsg:'SpO2 < 88% → 心不全増悪の可能性・離床禁止' },
+    temp: { ok:[35,37.5], warn:[37.5,38.5], dangerHigh:38.5, label:'目標: ≤ 38.5℃', stopMsg:'体温 > 38.5℃ → 解熱処置' },
+    rr:   { ok:[12,20], warn:[20,25], dangerHigh:25, label:'心不全合併時は特に観察', stopMsg:'呼吸数 > 25 → 心不全増悪の可能性・医師報告' },
+  },
+  ich: {
+    sbp:  { ok:[110,140], warn:[110,160], dangerHigh:160, dangerLow:110, label:'【脳出血 急性期〜7日】目標: SBP 110〜140 mmHg', stopMsg:'SBP > 160 または < 110 mmHg → 離床中止・医師報告' },
+    dbp:  { ok:[40,90], warn:[30,105], dangerHigh:105, dangerLow:30, label:'目標: ≤ 90 mmHg', stopMsg:'DBP > 105 → 降圧処置・医師報告' },
+    hr:   { ok:[50,120], warn:[40,130], dangerHigh:130, dangerLow:40, label:'目標: 50〜120 bpm', stopMsg:'HR > 130 または < 40 → 離床中止' },
+    spo2: { ok:[90,100], dangerLow:90, label:'目標: ≥ 90%', stopMsg:'SpO2 < 90% → 離床中止・酸素投与' },
+    temp: { ok:[35,37.5], warn:[37.5,38.5], dangerHigh:38.5, label:'目標: ≤ 38.5℃', stopMsg:'体温 > 38.5℃ → 解熱処置後に再評価' },
+    rr:   { ok:[12,20], warn:[20,25], dangerHigh:25, label:'目標: 12〜25 回/分', stopMsg:'呼吸数 > 25 → 原因検索・離床中止' },
+  },
+  ich_late: {
+    sbp:  { ok:[100,140], warn:[90,180], dangerHigh:180, dangerLow:90, label:'【脳出血 7日以降】SBP 140未満が目安（慢性期は 130/80 未満）', stopMsg:'SBP > 180 または < 90 mmHg → 離床中止・医師報告' },
+    dbp:  { ok:[40,90], warn:[30,110], dangerHigh:110, dangerLow:30, label:'目標: ≤ 90 mmHg', stopMsg:'DBP > 110 → 医師報告' },
+    hr:   { ok:[50,120], warn:[40,130], dangerHigh:130, dangerLow:40, label:'目標: 50〜120 bpm', stopMsg:'HR > 130 または < 40 → 離床中止' },
+    spo2: { ok:[90,100], dangerLow:90, label:'目標: ≥ 90%', stopMsg:'SpO2 < 90% → 離床中止・酸素投与' },
+    temp: { ok:[35,37.5], warn:[37.5,38.5], dangerHigh:38.5, label:'目標: ≤ 38.5℃', stopMsg:'体温 > 38.5℃ → 解熱処置後に再評価' },
+    rr:   { ok:[12,20], warn:[20,25], dangerHigh:25, label:'目標: 12〜25 回/分', stopMsg:'呼吸数 > 25 → 原因検索・離床中止' },
+  },
+  sah_pre: {
+    sbp:  { ok:[90,140], warn:[80,160], dangerHigh:160, dangerLow:80, label:'【SAH 動脈瘤処置前】SBP < 160 mmHg（離床は禁忌）', stopMsg:'SBP > 160 mmHg → 再破裂リスク・直ちに医師報告' },
+    dbp:  { ok:[40,90], warn:[30,100], dangerHigh:100, dangerLow:30, label:'目標: ≤ 90 mmHg', stopMsg:'DBP > 100 → 医師報告' },
+    hr:   { ok:[50,120], warn:[40,130], dangerHigh:130, dangerLow:40, label:'目標: 50〜120 bpm', stopMsg:'HR > 130 または < 40 → 医師報告' },
+    spo2: { ok:[90,100], dangerLow:90, label:'目標: ≥ 90%', stopMsg:'SpO2 < 90% → 酸素投与・医師報告' },
+    temp: { ok:[35,37.5], warn:[37.5,38.5], dangerHigh:38.5, label:'目標: ≤ 38.5℃', stopMsg:'体温 > 38.5℃ → 解熱処置' },
+    rr:   { ok:[12,20], warn:[20,25], dangerHigh:25, label:'目標: 12〜25 回/分', stopMsg:'呼吸数 > 25 → 原因検索' },
+  },
+  sah_post: {
+    sbp:  { ok:[100,160], warn:[100,180], dangerHigh:180, dangerLow:100, label:'【SAH 動脈瘤処置後】低血圧を避ける（目安 SBP 100〜160 mmHg）', stopMsg:'SBP < 100 または > 180 mmHg → 離床中止・医師報告' },
+    dbp:  { ok:[40,100], warn:[30,110], dangerHigh:110, dangerLow:30, label:'目標: ≤ 100 mmHg', stopMsg:'DBP > 110 → 医師報告' },
+    hr:   { ok:[50,120], warn:[40,130], dangerHigh:130, dangerLow:40, label:'目標: 50〜120 bpm', stopMsg:'HR > 130 または < 40 → 離床中止' },
+    spo2: { ok:[92,100], warn:[90,92], dangerLow:90, label:'目標: ≥ 92%（肺水腫に注意）', stopMsg:'SpO2 < 90% → 離床中止・肺水腫の可能性・医師報告' },
+    temp: { ok:[35,37.5], warn:[37.5,38.5], dangerHigh:38.5, label:'目標: ≤ 38.5℃', stopMsg:'体温 > 38.5℃ → 解熱処置・感染（髄膜炎等）の確認' },
+    rr:   { ok:[12,20], warn:[20,25], dangerHigh:25, label:'目標: 12〜25 回/分', stopMsg:'呼吸数 > 25 → 原因検索・離床中止' },
+  },
+};
+
+// ============================================================
+// CONTRAINDICATIONS
+// ============================================================
+
+// types: 表示する病型（省略時は全病型）／ treatments: 表示する治療法 ／ drain: ドレーン留置ありのときだけ表示
+const CONTRA_ITEMS = [
+  { id:'neuro_worsen', label:'神経症状の増悪（麻痺・構音障害・意識レベル）', severe:true },
+  { id:'bp_high', label:'SBP > 220 mmHg（rt-PA後は > 180 mmHg）', severe:true, types:['infarct'] },
+  { id:'bp_high_ich', label:'SBP > 160 mmHg（脳出血 急性期〜7日）', severe:true, types:['ich'] },
+  { id:'bp_low_ich', label:'SBP < 110 mmHg（脳出血の過度な降圧）', severe:false, types:['ich'] },
+  { id:'bp_high_sah', label:'SBP > 180 mmHg（動脈瘤処置前は > 160 mmHg）', severe:true, types:['sah'] },
+  { id:'bp_low', label:'SBP < 90 mmHg（循環不全）', severe:true, types:['infarct','ich'] },
+  { id:'bp_low_sah', label:'SBP < 100 mmHg・離床で20 mmHg以上の低下（攣縮期の脳虚血）', severe:true, types:['sah'] },
+  { id:'spo2', label:'SpO2 < 88〜90%（酸素投与調整後も改善なし）', severe:true },
+  { id:'hr_abnormal', label:'HR > 130 または < 40 bpm', severe:true },
+  { id:'bleed_sign', label:'出血性変換の徴候（頭痛増悪・意識変容・SBP急上昇）', severe:true, types:['infarct'] },
+  { id:'ich_expand', label:'血腫増大・再出血の徴候（頭痛増悪・嘔吐・意識低下・瞳孔不同）', severe:true, types:['ich'] },
+  { id:'ich_ct', label:'再検CTで血腫増大がないことを未確認（発症24時間前後）', severe:true, types:['ich'] },
+  { id:'sah_untreated', label:'動脈瘤が未処置（再破裂予防のため離床禁忌）', severe:true, types:['sah'] },
+  { id:'sah_spasm', label:'脳血管攣縮の徴候（新規の麻痺・失語・意識低下、Day 4〜14）', severe:true, types:['sah'] },
+  { id:'sah_dehyd', label:'脱水・低Na血症（Na < 130 mEq/L）の未補正', severe:false, types:['sah'] },
+  { id:'hydro', label:'水頭症の悪化を疑う症状（意識低下・頭痛・嘔吐）', severe:true, types:['ich','sah'] },
+  { id:'seizure', label:'痙攣発作の出現', severe:true, types:['ich','sah'] },
+  { id:'fever', label:'体温 > 38.5℃（解熱対応中も持続）', severe:false },
+  { id:'chest_pain', label:'胸痛・新規ST変化・重篤な不整脈', severe:true },
+  { id:'ortho_hypo', label:'起立性低血圧（SBP 10〜20 mmHg以上低下＋症状）', severe:false },
+  { id:'omi', label:'急性心筋梗塞の合併', severe:true },
+  { id:'punct_bleed', label:'穿刺部出血・血腫増大（血管内治療後）', severe:true, treatments:['thrombectomy','tpa_thr','sah_coil'] },
+  { id:'wound', label:'術創からの出血・髄液漏', severe:true, treatments:['ich_surg','sah_clip'] },
+  { id:'evd_clamp', label:'ドレーンのクランプ可否・時間を医師に未確認', severe:true, treatments:['ich_evd'], drain:true },
+  { id:'evd_output', label:'ドレーン排液の急増・急減・性状変化（血性化・混濁）', severe:true, treatments:['ich_evd'], drain:true },
+  { id:'nausea', label:'著明な嘔気・嘔吐・高度疲労感', severe:false },
+];
+
+function contraVisible(item){
+  if(item.drain || item.treatments){
+    const byTreat = item.treatments && item.treatments.includes(S.treatment);
+    const byDrain = item.drain && S.drain;
+    return !!(byTreat || byDrain);
+  }
+  return !item.types || item.types.includes(S.type);
+}
+
+// ============================================================
+// APP STATE
+// ============================================================
+
+// ============================================================
+// 理学療法の介入（離床レベルごと）
+// src は根拠の出典。推奨度は確実なものだけ記載（詳細は原典を確認）
+// ============================================================
+
+const PT_LEVELS = {
+  SAH0: {
+    name:'動脈瘤処置前',
+    items:[
+      { t:'リハ介入は医師の指示がある範囲に限る（刺激を最小限に）' },
+      { t:'ポジショニング・褥瘡予防（医師が許可した範囲）' },
+      { t:'呼吸状態の確認（誤嚥・無気肺）、必要時は看護師と体位を調整' },
+      { t:'処置後すぐ介入できるよう、カルテで病態・処置予定を把握' },
+    ],
+    evals:['意識（JCS/GCS）','WFNS（カルテで確認）'],
+    intensity:'介入は最小限。いきみ・疼痛・興奮を誘発しない。',
+  },
+  L0: {
+    name:'臥床期',
+    items:[
+      { t:'良肢位保持・ポジショニング（拘縮・褥瘡・肩関節亜脱臼の予防）', src:'脳卒中GL2021' },
+      { t:'麻痺側肩は愛護的にROM（過度な屈曲・外転を避け、肩痛を予防）', src:'AHA/ASA 2016' },
+      { t:'呼吸理学療法（深呼吸・排痰援助・頭部挙上）で誤嚥性肺炎を予防' },
+      { t:'DVT予防：足関節の自動・他動運動、間欠的空気圧迫法（IPC）装着の確認', src:'AHA/ASA 2019 Class I（IPC）' },
+      { t:'非麻痺側の自動運動で廃用を予防' },
+      { t:'嚥下・コミュニケーションの情報をSTと共有' },
+    ],
+    evals:['意識（JCS/GCS）','重症度（NIHSS／GCS／WFNS）','運動麻痺（Brunnstrom・SIAS）','感覚・筋緊張（MAS）','高次脳機能のスクリーニング'],
+    intensity:'他動運動が中心。疼痛やバイタルの変動がない範囲で行う。',
+  },
+  L1: {
+    name:'ギャッジアップ期',
+    items:[
+      { t:'ギャッジアップ座位耐性訓練（30°→60°→90°、各角度でバイタル確認）' },
+      { t:'寝返り・起き上がり動作の練習（介助量を評価）' },
+      { t:'自動介助運動・非麻痺側の筋力維持（四肢・体幹）' },
+      { t:'発症24時間以内の高用量・頻回な離床は避け、段階的に進める', src:'AHA/ASA 2016 Class III（24h以内の高用量）' },
+      { t:'病棟看護師と離床時間・体位を共有し、日中の座位時間を増やす' },
+    ],
+    evals:['TCT（体幹制御）','座位耐性（角度・時間）','Brunnstrom・SIAS（再評価）'],
+    intensity:'次の段階の目安：ギャッジアップ90°で20〜30分保持できる。',
+  },
+  L2: {
+    name:'座位期',
+    items:[
+      { t:'リスク管理のもと、早期座位・立位を含む積極的なリハを早期から行う', src:'脳卒中GL2021 推奨度A' },
+      { t:'端座位保持練習・座位バランス練習（前方・側方リーチ）' },
+      { t:'体幹機能練習（骨盤の前後傾・体幹回旋）' },
+      { t:'車椅子座位への移乗準備。ピボット移乗の介助方法を病棟と共有' },
+      { t:'座位でのADL（食事・整容）をOTと連携' },
+    ],
+    evals:['TCT','座位バランス（静的・動的）','SIAS（体幹項目）'],
+    intensity:'次の段階の目安：端座位10〜20分、車椅子座位30分以上。',
+  },
+  L3: {
+    name:'立位期',
+    items:[
+      { t:'起立・着座の反復練習（回数を記録する課題指向型練習）', src:'AHA/ASA 2016 Class I' },
+      { t:'重度麻痺には長下肢装具（KAFO）を使った立位・早期歩行練習', src:'脳卒中GL2021（下肢装具）' },
+      { t:'起立性低血圧が強い例・重度例ではティルトテーブルを検討' },
+      { t:'立位バランス・重心移動の練習', src:'AHA/ASA 2016 Class IIa' },
+      { t:'移乗動作練習（ベッド↔車椅子↔トイレ）' },
+    ],
+    evals:['BBS','FAC','起立回数・介助量','Brunnstrom・SIAS（下肢）'],
+    intensity:'目安：Borg 11〜13、HRは安静時＋30 bpm以内（β遮断薬内服時は＋20）。',
+  },
+  L4: {
+    name:'歩行・ADL期',
+    items:[
+      { t:'歩行練習を十分な量・頻度で行う（課題指向型）', src:'AHA/ASA 2016 Class I' },
+      { t:'下垂足・反張膝には短下肢装具（AFO）の適合を評価', src:'AHA/ASA 2016 Class I（AFO）' },
+      { t:'トレッドミル・部分免荷歩行は、通常の歩行練習の補助として使う', src:'AHA/ASA 2016' },
+      { t:'階段・屋外・応用歩行の練習、転倒予防の指導' },
+      { t:'有酸素運動で全身持久力を改善', src:'AHA/ASA 2016' },
+      { t:'退院先に向けた家屋評価・福祉用具の選定・家族指導' },
+    ],
+    evals:['10m歩行（速度）','TUG','BBS','FAC','BI / FIM','6分間歩行（可能なら）'],
+    intensity:'目安：Borg 11〜13、HRは安静時＋30 bpm以内（β遮断薬内服時は＋20）。',
+  },
+};
+
+// 各フェーズがどの離床レベルに当たるか
+const PT_LEVEL_BY_PHASE = {
+  c0:['L0'], c1:['L1'], c2:['L2'], c3:['L3'], c4:['L4'],
+  t0:['L0'], t1:['L1'], t2:['L2'], t3:['L3','L4'],
+  e0:['L0'], e1:['L1','L2'], e2:['L3','L4'],
+  ce0:['L0'], ce1:['L1','L2'], ce2:['L3','L4'],
+  h0:['L0'], h1:['L1'], h2:['L2'], h3:['L3'], h4:['L4'],
+  hs0:['L0'], hs1:['L1','L2'], hs2:['L3','L4'],
+  hv0:['L0'], hv1:['L1'], hv2:['L2'], hv3:['L3','L4'],
+  s0:['SAH0'], s1:['L1','L2'], s2:['L2','L3'], s3:['L3','L4'],
+};
+
+// 病型ごとのPTの注意点
+const PT_TYPE_NOTES = {
+  infarct:[
+    'rt-PA後・抗血栓薬の内服中は、打撲・転倒による出血に注意',
+    '心原性脳塞栓症は心不全・不整脈を併せて評価し、負荷を設定する',
+    '主幹動脈に狭窄がある例は、起立時の血圧低下で症状が悪化することがある（離床前後で神経所見を比べる）',
+  ],
+  ich:[
+    'いきみ（バルサルバ）や強い等尺性収縮は血圧を上げる。呼吸を止めないよう声をかける',
+    '小脳出血は失調・めまいがあるため、バランス練習を中心に転倒に注意する',
+    '視床・被殻出血は感覚障害とPusher現象の有無を評価する',
+  ],
+  sah:[
+    '攣縮期（Day 4〜14）は離床の前後で意識・言語・麻痺を必ず比べる',
+    '負荷は低〜中強度から。脱水・低Na血症の情報を看護師と共有する',
+    '注意・記憶の障害に配慮し、指示は短く・繰り返す',
+  ],
+};
+
+function getPtForPhase(phase){
+  const levels = PT_LEVEL_BY_PHASE[phase?.id] || [];
+  const items=[], evals=[];
+  levels.forEach(l=>{
+    PT_LEVELS[l].items.forEach(i=>{ if(!items.some(x=>x.t===i.t)) items.push(i); });
+    PT_LEVELS[l].evals.forEach(e=>{ if(!evals.includes(e)) evals.push(e); });
+  });
+  const last = PT_LEVELS[levels[levels.length-1]];
+  return { items, evals, intensity:last?.intensity || '', levelNames:levels.map(l=>PT_LEVELS[l].name) };
+}
+
+// ============================================================
+// リハビリテーションの中止基準
+// 日本リハビリテーション医学会「安全管理・推進のためのガイドライン 第2版（2018）」より抜粋
+// ============================================================
+
+function rehabCheck(pre, post){
+  const res = [];
+  const n = v => (v===''||v===undefined||v===null||isNaN(+v)) ? null : +v;
+  const p = { sbp:n(pre.sbp), dbp:n(pre.dbp), hr:n(pre.hr), spo2:n(pre.spo2), temp:n(pre.temp), rr:n(pre.rr) };
+  const q = { sbp:n(post.sbp), dbp:n(post.dbp), hr:n(post.hr), spo2:n(post.spo2) };
+  // 実施前：積極的なリハを実施しない
+  if(p.hr!==null && (p.hr<40 || p.hr>120)) res.push(['stop','実施前 HR 40未満または120超 → 積極的なリハは実施しない']);
+  if(p.sbp!==null && (p.sbp<70 || p.sbp>200)) res.push(['stop','実施前 SBP 70未満または200超 → 積極的なリハは実施しない']);
+  if(p.dbp!==null && p.dbp>120) res.push(['stop','実施前 DBP 120超 → 積極的なリハは実施しない']);
+  if(p.temp!==null && p.temp>=38) res.push(['stop','実施前 体温38℃以上 → 積極的なリハは実施しない']);
+  if(p.spo2!==null && p.spo2<=90) res.push(['stop','実施前 SpO2 90%以下 → 積極的なリハは実施しない']);
+  // 実施中・実施後：途中で中止
+  if(q.hr!==null && q.hr>140) res.push(['stop','実施後 HR 140超 → 途中で中止する基準']);
+  if(p.sbp!==null && q.sbp!==null && q.sbp-p.sbp>=40) res.push(['stop',`SBPが ${q.sbp-p.sbp} mmHg 上昇（40以上）→ 途中で中止する基準`]);
+  if(p.dbp!==null && q.dbp!==null && q.dbp-p.dbp>=20) res.push(['stop',`DBPが ${q.dbp-p.dbp} mmHg 上昇（20以上）→ 途中で中止する基準`]);
+  if(q.spo2!==null && q.spo2<90) res.push(['stop','実施後 SpO2 90%未満 → 中止・酸素化を確認']);
+  if(p.sbp!==null && q.sbp!==null && p.sbp-q.sbp>=20) res.push(['warn',`SBPが ${p.sbp-q.sbp} mmHg 低下（20以上）→ 起立性低血圧を疑う`]);
+  if(p.hr!==null && q.hr!==null && q.hr-p.hr>30) res.push(['warn',`HRが ${q.hr-p.hr} bpm 上昇（安静時＋30超）→ 負荷が高い可能性`]);
+  // 病型・STEPごとの血圧基準（フロー画面と同じ基準）
+  const th = (VITAL_THRESHOLDS[getVitalCat()] || VITAL_THRESHOLDS.base).sbp;
+  if(q.sbp!==null && th.dangerHigh && q.sbp>th.dangerHigh) res.push(['stop',`実施後 SBP ${q.sbp}：この病型・STEPの上限（${th.dangerHigh}）を超過 → 医師報告`]);
+  if(q.sbp!==null && th.dangerLow && q.sbp<th.dangerLow) res.push(['stop',`実施後 SBP ${q.sbp}：この病型・STEPの下限（${th.dangerLow}）未満 → 医師報告`]);
+  return res;
+}
+
+// ============================================================
+// 評価項目
+// ============================================================
+
+const ROMAN = ['','I','II','III','IV','V','VI'];
+const FAC_LABELS = ['0：歩行不能','1：介助（常時・強）','2：介助（軽）','3：監視','4：平地自立','5：完全自立'];
+const MEASURES = [
+  { k:'br_ue',  label:'Brunnstrom 上肢', kind:'select', opts:[1,2,3,4,5,6].map(v=>[v,'Stage '+ROMAN[v]]), fmt:v=>ROMAN[v] },
+  { k:'br_hand',label:'Brunnstrom 手指', kind:'select', opts:[1,2,3,4,5,6].map(v=>[v,'Stage '+ROMAN[v]]), fmt:v=>ROMAN[v] },
+  { k:'br_le',  label:'Brunnstrom 下肢', kind:'select', opts:[1,2,3,4,5,6].map(v=>[v,'Stage '+ROMAN[v]]), fmt:v=>ROMAN[v] },
+  { k:'sias',   label:'SIAS 合計（0〜76）', min:0, max:76 },
+  { k:'tct',    label:'TCT（0〜100）', min:0, max:100 },
+  { k:'bbs',    label:'BBS（0〜56）', min:0, max:56,
+    interp:v=> v<=45 ? '45点以下：転倒リスクの目安' : '' },
+  { k:'fac',    label:'FAC（0〜5）', kind:'select', opts:FAC_LABELS.map((l,i)=>[i,l]),
+    interp:v=> v>=4 ? '監視なしで平地歩行可' : '' },
+  { k:'walk10', label:'10m歩行 快適（秒）', min:1, max:600, step:0.1, lowerBetter:true,
+    fmt:v=>`${v}秒（${(10/v).toFixed(2)} m/s）`,
+    interp:v=>{ const s=10/v; return s<0.4 ? '0.4 m/s未満：屋内歩行レベル' : s<0.8 ? '0.4〜0.8 m/s：限られた屋外歩行' : '0.8 m/s以上：屋外歩行レベル'; } },
+  { k:'tug',    label:'TUG（秒）', min:1, max:600, step:0.1, lowerBetter:true,
+    interp:v=> v>=13.5 ? '13.5秒以上：転倒リスクの目安' : '' },
+  { k:'bi',     label:'Barthel Index（0〜100）', min:0, max:100, step:5 },
+  { k:'fim_m',  label:'FIM 運動（13〜91）', min:13, max:91 },
+  { k:'fim_c',  label:'FIM 認知（5〜35）', min:5, max:35 },
+  { k:'mrs',    label:'mRS（0〜6）', kind:'select', opts:[0,1,2,3,4,5,6].map(v=>[v,String(v)]), lowerBetter:true },
+];
+
+function fmtMeasure(m, v){ return m.fmt ? m.fmt(v) : String(v); }
+
+// ============================================================
+// ローカル保存（IndexedDB：このMacのブラウザ内だけ。外部には送らない）
+// ============================================================
+
+const DB_NAME = 'stroke-mobility-pt', DB_STORE = 'patients';
+let dbAvailable = true;
+
+function dbOpen(){
+  return new Promise((resolve,reject)=>{
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = ()=> r.result.createObjectStore(DB_STORE, { keyPath:'id' });
+    r.onsuccess = ()=> resolve(r.result);
+    r.onerror = ()=> reject(r.error);
+  });
+}
+async function dbTx(mode, fn){
+  const db = await dbOpen();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(DB_STORE, mode);
+    const req = fn(tx.objectStore(DB_STORE));
+    tx.oncomplete = ()=>{ db.close(); resolve(req?.result); };
+    tx.onerror = ()=>{ db.close(); reject(tx.error); };
+  });
+}
+const dbAll = ()=> dbTx('readonly', s=>s.getAll());
+const dbPut = obj=> dbTx('readwrite', s=>s.put(obj));
+const dbDel = id=> dbTx('readwrite', s=>s.delete(id));
+
+function serializeState(){
+  return {
+    ...S,
+    onsetTime: S.onsetTime ? S.onsetTime.toISOString() : null,
+    records: S.records.map(r=>({ ...r, time: new Date(r.time).toISOString() })),
+    updatedAt: new Date().toISOString(),
+  };
+}
+function deserializeState(o){
+  return {
+    ...o,
+    onsetTime: new Date(o.onsetTime),
+    records: (o.records||[]).map(r=>({ ...r, time:new Date(r.time) })),
+    evals: o.evals || [],
+  };
+}
+async function persist(){
+  if(!S.id || !dbAvailable) return;
+  try { await dbPut(serializeState()); }
+  catch(e){ dbAvailable=false; alert('このブラウザでは保存できませんでした。記録は画面を閉じると消えます。'); }
+}
+
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function renderSavedList(){
+  let list = [];
+  try { list = await dbAll(); } catch(e){ dbAvailable=false; return; }
+  const card = document.getElementById('saved-card');
+  if(!list.length){ card.style.display='none'; return; }
+  card.style.display='block';
+  list.sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
+  document.getElementById('saved-list').innerHTML = list.map(p=>{
+    const t = STROKE_TYPES[p.type]?.name || '';
+    const tr = PROTOCOLS[p.treatment]?.shortName || '';
+    const onset = p.onsetTime ? new Date(p.onsetTime).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+    return `<div class="saved-item">
+      <div class="saved-main"><b>${esc(p.patientName)}</b>${p.ward?` <span style="color:var(--gray)">| ${esc(p.ward)}</span>`:''}
+        <small>${esc(t)}｜${esc(tr)} ・ 発症 ${onset} ・ 記録${(p.records||[]).length}件 / 評価${(p.evals||[]).length}回</small></div>
+      <div class="saved-btns">
+        <button class="mini-btn primary" onclick="resumePatient('${p.id}')">開く</button>
+        <button class="mini-btn danger" onclick="deletePatient('${p.id}')">削除</button>
+      </div></div>`;
+  }).join('');
+}
+
+async function resumePatient(id){
+  const list = await dbAll();
+  const o = list.find(p=>p.id===id);
+  if(!o) return;
+  S = deserializeState(o);
+  enterMain();
+}
+
+async function deletePatient(id){
+  if(!confirm('この患者の記録・評価をすべて削除します。元に戻せません。よろしいですか？')) return;
+  await dbDel(id);
+  renderSavedList();
+}
+
+let S = {
+  id:null, evals:[],
+  patientName:'', ward:'', onsetTime:null,
+  type:'', treatment:'', drain:false,
+  nihss:null, nihssItems:{}, gcs:null, ichVolume:null, ivh:false, wfns:null, fisher:null,
+  comorbidities:[],
+  currentPhaseIdx:0,
+  records:[],
+};
+
+// 選んだ治療法のフェーズ（くも膜下出血でドレーン留置ありなら注意事項を追加）
+function getPhases(){
+  const phases = PROTOCOLS[S.treatment]?.phases || [];
+  if(!(S.type==='sah' && S.drain)) return phases;
+  const a = SAH_DRAIN_ADDON;
+  return phases.map(p=>({
+    ...p,
+    activities:[...p.activities, ...a.activities],
+    criteria:[...p.criteria, ...a.criteria],
+    stop:[...p.stop, ...a.stop],
+    notes:p.notes + '\n\n' + a.notes,
+  }));
+}
+
+// ヘッダー等に出す重症度の短い表示
+function getSeverityLabel(){
+  if(S.type==='infarct' && S.nihss!==null) return `NIHSS ${S.nihss}`;
+  if(S.type==='ich' && S.gcs!==null){
+    let s = `GCS ${S.gcs}`;
+    if(S.ichVolume) s += ` / 血腫 ${S.ichVolume}mL`;
+    if(S.ivh) s += ' / 脳室穿破';
+    return s;
+  }
+  if(S.type==='sah' && S.wfns!==null){
+    let s = `WFNS ${['','I','II','III','IV','V'][S.wfns]}`;
+    if(S.fisher!==null) s += ` / 修正Fisher ${S.fisher}`;
+    return s;
+  }
+  return '';
+}
+
+// ============================================================
+// SETUP
+// ============================================================
+
+(function initSetup(){
+  // 病型カード
+  document.getElementById('type-grid').innerHTML = Object.entries(STROKE_TYPES).map(([id,t])=>`
+    <div class="type-opt" data-type="${id}" onclick="selectType('${id}')">
+      <div class="t-icon">${t.icon}</div>
+      <div class="t-name">${t.name}</div>
+      <div class="t-sub">${t.sub}</div>
+    </div>`).join('');
+
+  // GCS buttons (3〜15)
+  const gg = document.getElementById('gcs-grid');
+  for(let i=3;i<=15;i++){
+    const b = document.createElement('button');
+    b.className='nihss-btn';
+    b.textContent=i;
+    b.onclick=()=>selectGCS(i,b);
+    gg.appendChild(b);
+  }
+  // WFNS buttons (I〜V)
+  const WFNS = [
+    ['I','GCS 15'],['II','GCS 14-13 麻痺なし'],['III','GCS 14-13 麻痺あり'],['IV','GCS 12-7'],['V','GCS 6-3'],
+  ];
+  const wg = document.getElementById('wfns-grid');
+  WFNS.forEach(([g,desc],idx)=>{
+    const b = document.createElement('button');
+    b.className='nihss-btn wfns-btn';
+    b.innerHTML=`${g}<small>${desc}</small>`;
+    b.onclick=()=>selectWFNS(idx+1,b);
+    wg.appendChild(b);
+  });
+  // Default onset to now
+  const now = new Date();
+  now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
+  document.getElementById('onset-time').value = now.toISOString().slice(0,16);
+  renderSavedList();
+})();
+
+function selectType(type){
+  document.querySelectorAll('.type-opt').forEach(el=>el.classList.toggle('selected', el.dataset.type===type));
+  if(S.type!==type){ S.treatment=''; S.drain=false; document.getElementById('drain-toggle').classList.remove('checked'); }
+  S.type = type;
+  const t = STROKE_TYPES[type];
+
+  // 治療法カードを病型に合わせて描き直す
+  document.getElementById('treatment-grid').innerHTML = t.treatments.map(tr=>`
+    <div class="treatment-opt${tr.id===S.treatment?' selected':''}" onclick="selectTreatment('${tr.id}')" data-id="${tr.id}">
+      <div class="t-icon">${tr.icon}</div>
+      <div class="t-name">${tr.name}</div>
+      <div class="t-sub">${tr.sub}</div>
+    </div>`).join('');
+  document.getElementById('drain-toggle-wrap').style.display = t.drainOption ? 'block' : 'none';
+
+  // 重症度の入力欄を切り替える
+  document.getElementById('sev-hint').style.display='none';
+  document.querySelectorAll('.sev-block').forEach(el=>el.classList.toggle('show', el.id===t.sev));
+  checkSetupReady();
+}
+
+function selectTreatment(id){
+  document.querySelectorAll('.treatment-opt').forEach(el=>el.classList.toggle('selected', el.dataset.id===id));
+  S.treatment = id;
+  checkSetupReady();
+}
+
+function toggleDrain(){
+  S.drain = !S.drain;
+  document.getElementById('drain-toggle').classList.toggle('checked', S.drain);
+}
+
+function setSeverityBox(el, level, text){
+  const c = { mild:['#dcfce7','#15803d'], mod:['#fef3c7','#d97706'], severe:['#fee2e2','#dc2626'] }[level];
+  el.style.display='block';
+  el.innerHTML=text;
+  el.style.background=c[0]; el.style.color=c[1];
+}
+
+function selectGCS(v,btn){
+  document.querySelectorAll('#gcs-grid .nihss-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  S.gcs = v;
+  updateIchSeverity();
+}
+
+function toggleIvh(){
+  S.ivh = !S.ivh;
+  document.getElementById('ich-ivh').classList.toggle('checked', S.ivh);
+  updateIchSeverity();
+}
+
+function updateIchSeverity(){
+  const vol = parseFloat(document.getElementById('ich-volume').value);
+  S.ichVolume = isNaN(vol) ? null : vol;
+  const el = document.getElementById('ich-severity');
+  if(S.gcs===null){ el.style.display='none'; checkSetupReady(); return; }
+  let level, msg;
+  if(S.gcs<=8){ level='severe'; msg=`重症（GCS ${S.gcs}）— 離床可否・時期は医師と個別に相談`; }
+  else if(S.gcs<=12){ level='mod'; msg=`中等症（GCS ${S.gcs}）— 段階的・慎重な離床`; }
+  else { level='mild'; msg=`軽症（GCS ${S.gcs}）— 血腫安定確認後に段階的離床`; }
+  const extra = [];
+  if(S.ichVolume!==null && S.ichVolume>=30){ extra.push('血腫量30mL以上：血腫増大・浮腫による悪化に注意'); if(level==='mild') level='mod'; }
+  if(S.ivh) extra.push('脳室穿破あり：水頭症（意識低下・頭痛・嘔吐）に注意');
+  setSeverityBox(el, level, msg + extra.map(x=>`<br>・${x}`).join(''));
+  checkSetupReady();
+}
+
+function selectWFNS(v,btn){
+  document.querySelectorAll('#wfns-grid .nihss-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  S.wfns = v;
+  updateSahSeverity();
+}
+
+function updateSahSeverity(){
+  const f = document.getElementById('sah-fisher').value;
+  S.fisher = f==='' ? null : parseInt(f,10);
+  const el = document.getElementById('sah-severity');
+  if(S.wfns===null){ el.style.display='none'; checkSetupReady(); return; }
+  const g = ['','I','II','III','IV','V'][S.wfns];
+  let level, msg;
+  if(S.wfns>=4){ level='severe'; msg=`重症（WFNS ${g}）— 離床可否・時期は医師と個別に相談`; }
+  else if(S.wfns===3){ level='mod'; msg=`中等症（WFNS ${g}）— 段階的・慎重な離床`; }
+  else { level='mild'; msg=`軽症（WFNS ${g}）— 動脈瘤処置後、段階的に離床`; }
+  if(S.fisher!==null && S.fisher>=3){ msg += `<br>・修正Fisher ${S.fisher}：脳血管攣縮のリスクが高い。Day 4〜14は神経症状の変化に特に注意`; if(level==='mild') level='mod'; }
+  setSeverityBox(el, level, msg);
+  checkSetupReady();
+}
+
+// NIHSS 評価項目（UN＝評価不能：切断・関節癒合・挿管など。合計点には加えない）
+const NIHSS_ITEMS = [
+  { id:'1a', title:'1a. 意識水準', hint:'呼びかけ・刺激への反応をみる',
+    opts:[[0,'完全に覚醒'],[1,'簡単な刺激（呼びかけ等）で覚醒'],[2,'繰り返し・強い（痛み）刺激でようやく反応'],[3,'反射的な動き以外は無反応']] },
+  { id:'1b', title:'1b. 意識障害－質問', hint:'「今は何月？」「年齢は？」の2問（近似の答えは不正解）',
+    opts:[[0,'2問とも正答'],[1,'1問のみ正答（挿管・重度構音障害も1）'],[2,'2問とも誤答']] },
+  { id:'1c', title:'1c. 意識障害－従命', hint:'「目を開閉して」「手を握って開いて（非麻痺側）」の2つ',
+    opts:[[0,'2つとも可能'],[1,'1つのみ可能'],[2,'2つとも不可']] },
+  { id:'2', title:'2. 最良の注視', hint:'水平方向の眼球運動のみ（随意・頭位変換眼球反射）',
+    opts:[[0,'正常'],[1,'部分的注視麻痺（片眼・両眼の注視異常）'],[2,'完全注視麻痺（共同偏視で頭位変換でも克服できない）']] },
+  { id:'3', title:'3. 視野', hint:'4分割で対座法（指数え・視覚的脅し）',
+    opts:[[0,'視野欠損なし'],[1,'部分的半盲（四分盲など）'],[2,'完全半盲'],[3,'両側性半盲（皮質盲を含む全盲）']] },
+  { id:'4', title:'4. 顔面麻痺', hint:'歯を見せる・眉を上げる・目を強く閉じる',
+    opts:[[0,'正常'],[1,'軽度の麻痺（鼻唇溝の平坦化、笑顔の非対称）'],[2,'部分的麻痺（顔面下半分の完全・ほぼ完全麻痺）'],[3,'完全麻痺（片側または両側の上下とも）']] },
+  { id:'5L', title:'5a. 上肢の運動（左）', hint:'手掌下向きで座位90°／臥位45°を10秒保持', un:true,
+    opts:[[0,'10秒間保持できる（下垂なし）'],[1,'10秒以内に下垂するがベッドに付かない'],[2,'重力に抗するが10秒以内にベッドに落ちる'],[3,'重力に抗する動きがない（ベッドに落ちる）'],[4,'全く動きがない']] },
+  { id:'5R', title:'5b. 上肢の運動（右）', hint:'手掌下向きで座位90°／臥位45°を10秒保持', un:true,
+    opts:[[0,'10秒間保持できる（下垂なし）'],[1,'10秒以内に下垂するがベッドに付かない'],[2,'重力に抗するが10秒以内にベッドに落ちる'],[3,'重力に抗する動きがない（ベッドに落ちる）'],[4,'全く動きがない']] },
+  { id:'6L', title:'6a. 下肢の運動（左）', hint:'臥位で30°挙上を5秒保持', un:true,
+    opts:[[0,'5秒間保持できる（下垂なし）'],[1,'5秒以内に下垂するがベッドに付かない'],[2,'重力に抗するが5秒以内にベッドに落ちる'],[3,'重力に抗する動きがない'],[4,'全く動きがない']] },
+  { id:'6R', title:'6b. 下肢の運動（右）', hint:'臥位で30°挙上を5秒保持', un:true,
+    opts:[[0,'5秒間保持できる（下垂なし）'],[1,'5秒以内に下垂するがベッドに付かない'],[2,'重力に抗するが5秒以内にベッドに落ちる'],[3,'重力に抗する動きがない'],[4,'全く動きがない']] },
+  { id:'7', title:'7. 運動失調', hint:'指鼻試験・踵膝試験（筋力低下に見合わない失調のみ。麻痺で動かせない場合は0）', un:true,
+    opts:[[0,'なし'],[1,'1肢にあり'],[2,'2肢にあり']] },
+  { id:'8', title:'8. 感覚', hint:'ピン刺激で左右差をみる（顔・上肢・下肢）',
+    opts:[[0,'障害なし'],[1,'軽度〜中等度（鈍いと感じるが触られているのは分かる）'],[2,'重度〜完全脱失（触られていることも分からない）']] },
+  { id:'9', title:'9. 最良の言語', hint:'絵の説明・呼称・文の音読',
+    opts:[[0,'失語なし'],[1,'軽度〜中等度の失語（内容は推測できる）'],[2,'重度の失語（断片的で推測が必要）'],[3,'無言・全失語（理解も表出もできない）']] },
+  { id:'10', title:'10. 構音障害', hint:'単語リストの音読・復唱', un:true,
+    opts:[[0,'正常'],[1,'軽度〜中等度（不明瞭だが理解できる）'],[2,'重度（理解できない、または無言）']] },
+  { id:'11', title:'11. 消去現象と注意障害', hint:'両側同時刺激（視覚・触覚）、半側空間無視の有無',
+    opts:[[0,'異常なし'],[1,'1つの感覚様式で消去・不注意あり'],[2,'重度の半側不注意、または2つ以上の感覚様式で消去']] },
+];
+
+
+function renderNIHSS(){
+  const box = document.getElementById('nihss-items');
+  box.innerHTML = NIHSS_ITEMS.map(it=>{
+    const v = S.nihssItems[it.id];
+    const opts = [...it.opts, ...(it.un ? [['UN','評価不能（切断・関節癒合・挿管など）']] : [])];
+    return `<div class="nihss-item${v!==undefined?' done':''}" id="ni-${it.id}">
+      <div class="nihss-item-head"><span class="nihss-item-title">${it.title}</span>
+        <span class="nihss-item-score">${v===undefined?'未評価':(v==='UN'?'UN':v+'点')}</span></div>
+      <div class="nihss-item-hint">${it.hint}</div>
+      <div class="nihss-opts">${opts.map(([p,d])=>`<button type="button" class="nihss-opt${v===p?' selected':''}" onclick="selectNIHSSItem('${it.id}','${p}')"><span class="pt">${p}</span><span>${d}</span></button>`).join('')}</div>
+    </div>`;
+  }).join('');
+  updateNIHSSTotal();
+}
+
+function selectNIHSSItem(id, p){
+  S.nihssItems[id] = p==='UN' ? 'UN' : parseInt(p,10);
+  renderNIHSS();
+  // 次の未評価項目へスクロール
+  const next = NIHSS_ITEMS.find(it=>S.nihssItems[it.id]===undefined);
+  if(next) document.getElementById('ni-'+next.id).scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function resetNIHSS(){
+  if(Object.keys(S.nihssItems).length && !confirm('NIHSSの入力をすべて消去しますか？')) return;
+  S.nihssItems = {};
+  renderNIHSS();
+}
+
+function updateNIHSSTotal(){
+  const vals = NIHSS_ITEMS.map(it=>S.nihssItems[it.id]);
+  const total = vals.reduce((a,v)=>a+(typeof v==='number'?v:0),0);
+  const remain = vals.filter(v=>v===undefined).length;
+  const un = vals.filter(v=>v==='UN').length;
+  document.getElementById('nihss-total').innerHTML = `<span>合計 <b>${total}</b> / 42点
+    <small>${remain?`（未評価 ${remain}項目）`:'（全項目評価済み）'}${un?` UN ${un}項目`:''}</small></span>
+    <button type="button" onclick="resetNIHSS()">リセット</button>`;
+  const sev = document.getElementById('nihss-severity');
+  if(remain){
+    S.nihss = null;
+    sev.style.display = 'none';
+    checkSetupReady();
+    return;
+  }
+  selectNIHSS(total);
+}
+
+renderNIHSS(); // 初期表示（NIHSS_ITEMS 定義後に呼ぶ）
+
+function selectNIHSS(v){
+  S.nihss = v;
+  const sev = document.getElementById('nihss-severity');
+  sev.style.display='block';
+  if(v<=5){ sev.textContent=`軽症（NIHSS ${v}）— 積極的な早期離床の適応`; sev.style.background='#dcfce7'; sev.style.color='#15803d'; }
+  else if(v<=15){ sev.textContent=`中等症（NIHSS ${v}）— 段階的・慎重な離床`; sev.style.background='#fef3c7'; sev.style.color='#d97706'; }
+  else{ sev.textContent=`重症（NIHSS ${v}）— 超慎重な離床、離床可否は医師と相談`; sev.style.background='#fee2e2'; sev.style.color='#dc2626'; }
+  checkSetupReady();
+}
+
+function toggleComorbidity(el, id){
+  el.classList.toggle('checked');
+  if(el.classList.contains('checked')){ if(!S.comorbidities.includes(id)) S.comorbidities.push(id); }
+  else { S.comorbidities = S.comorbidities.filter(c=>c!==id); }
+}
+
+function checkSetupReady(){
+  const sevDone = { infarct:S.nihss!==null, ich:S.gcs!==null, sah:S.wfns!==null }[S.type];
+  document.getElementById('start-btn').disabled = !(S.type && S.treatment && sevDone);
+}
+
+function startProgram(){
+  S.patientName = document.getElementById('pt-name').value || '患者';
+  S.ward = document.getElementById('pt-ward').value || '';
+  S.onsetTime = new Date(document.getElementById('onset-time').value);
+  if(isNaN(S.onsetTime)){ alert('発症日時を入力してください'); return; }
+  S.currentPhaseIdx = 0;
+  S.id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  S.records = []; S.evals = [];
+  persist();
+  enterMain();
+}
+
+let headerTimer = null;
+function enterMain(){
+  document.getElementById('screen-setup').classList.remove('active');
+  document.getElementById('screen-main').classList.add('active');
+
+  updateHeader();
+  renderCurrentPhase();
+  renderContraindications();
+  renderTimeline();
+  renderVitalTargets();
+  renderRef();
+
+  // Auto-update elapsed time
+  if(!headerTimer) headerTimer = setInterval(updateHeader, 60000);
+}
+
+// ============================================================
+// HEADER
+// ============================================================
+
+function updateHeader(){
+  const proto = PROTOCOLS[S.treatment];
+  document.getElementById('main-pt-name').textContent = S.patientName + (S.ward ? ` | ${S.ward}` : '');
+  const sev = getSeverityLabel();
+  document.getElementById('main-onset').textContent = `発症: ${S.onsetTime.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}` + (sev ? ` | ${sev}` : '');
+  document.getElementById('elapsed-badge').textContent = `経過 ${getElapsedStr()}`;
+  const typeName = STROKE_TYPES[S.type]?.name || '';
+  const shortName = proto ? (S.type==='infarct' ? proto.name : proto.shortName) : '';
+  document.getElementById('treatment-badge').textContent = `${typeName}｜${shortName}${S.drain?'＋ドレーン':''}`;
+}
+
+function getElapsedHours(){
+  return (Date.now() - S.onsetTime.getTime()) / 3600000;
+}
+
+function getElapsedStr(){
+  const h = getElapsedHours();
+  if(h < 48) return `${Math.floor(h)}時間`;
+  return `${Math.floor(h/24)}日 ${Math.floor(h%24)}時間`;
+}
+
+// ============================================================
+// VITALS
+// ============================================================
+
+function getVitalCat(){
+  const phases = getPhases();
+  const phase = phases[S.currentPhaseIdx];
+  return phase?.vitalCat || 'base';
+}
+
+function evalVitals(){
+  const cat = getVitalCat();
+  const th = VITAL_THRESHOLDS[cat] || VITAL_THRESHOLDS.base;
+  const fields = {sbp:'v-sbp',dbp:'v-dbp',hr:'v-hr',spo2:'v-spo2',temp:'v-temp',rr:'v-rr'};
+  let overallStatus = 'go';
+  const issues = [];
+
+  for(const [key,inputId] of Object.entries(fields)){
+    const val = parseFloat(document.getElementById(inputId).value);
+    const t = th[key];
+    const item = document.getElementById('vi-'+key);
+    const range = document.getElementById('vr-'+key);
+    if(isNaN(val)){ item.className='vital-item'; range.textContent=t.label; continue; }
+
+    let status='ok';
+    range.textContent = t.label;
+
+    if(t.dangerHigh && val > t.dangerHigh){ status='danger'; issues.push(t.stopMsg); }
+    else if(t.dangerLow && val < t.dangerLow){ status='danger'; issues.push(t.stopMsg); }
+    else if(val > (t.warn?.[1]||Infinity)){ status='warn'; }
+    else if(val < (t.warn?.[0]||0)){ status='warn'; }
+    else if(val < t.ok[0] || val > t.ok[1]){ status='warn'; }
+
+    if(status==='danger' && overallStatus!=='danger') overallStatus='danger';
+    if(status==='warn' && overallStatus==='go') overallStatus='warn';
+
+    item.className='vital-item '+status;
+    if(status==='ok') range.textContent='✓ 正常範囲';
+    else if(status==='warn') range.textContent='⚠ 要注意';
+    else range.textContent='⛔ 中止基準';
+  }
+
+  // Check if any vital is entered
+  const anyFilled = Object.values(fields).some(id=>document.getElementById(id).value!=='');
+  const bar = document.getElementById('vitals-status-bar');
+
+  if(!anyFilled){
+    bar.className='status-bar';
+    bar.innerHTML='<div class="status-label">📋 バイタルサインを入力してください</div>';
+    return;
+  }
+
+  if(overallStatus==='danger'){
+    bar.className='status-bar stop';
+    bar.innerHTML=`<div class="status-label">⛔ 離床中止・医師に報告</div>
+      <div class="status-issues">${issues.join(' / ')}</div>`;
+  } else if(overallStatus==='warn'){
+    bar.className='status-bar caution';
+    bar.innerHTML=`<div class="status-label">⚠️ 要注意 — 担当医・担当者に確認の上実施</div>`;
+  } else {
+    bar.className='status-bar go';
+    bar.innerHTML=`<div class="status-label">✅ バイタルサイン安定 — 離床実施可能</div>`;
+  }
+}
+
+// ============================================================
+// PHASE
+// ============================================================
+
+function renderCurrentPhase(){
+  const phases = getPhases();
+  const phase = phases[S.currentPhaseIdx];
+  if(!phase) return;
+
+  document.getElementById('ph-step-label').textContent = phase.step;
+  document.getElementById('ph-title').textContent = phase.title;
+  document.getElementById('ph-time').textContent = `⏱ ${phase.timeframe}`;
+  document.getElementById('ph-icon').textContent = phase.icon;
+
+  // Activities
+  const al = document.getElementById('ph-activities');
+  al.innerHTML = phase.activities.map(a=>`<li>${a}</li>`).join('');
+
+  // Criteria
+  const cl = document.getElementById('ph-criteria');
+  cl.innerHTML = phase.criteria.map(c=>`<li>${c}</li>`).join('');
+
+  // Stop
+  const sl = document.getElementById('ph-stop');
+  sl.innerHTML = phase.stop.map(s=>`<li>${s}</li>`).join('');
+
+  // Notes
+  document.getElementById('ph-notes').textContent = phase.notes;
+  document.getElementById('ph-guideline').textContent = `参照: ${phase.guideline}`;
+
+  // 理学療法の介入
+  const pt = getPtForPhase(phase);
+  document.getElementById('pt-box').querySelector('h4').textContent =
+    `🦵 理学療法の介入（${pt.levelNames.join('〜')}）`;
+  document.getElementById('pt-list').innerHTML = pt.items.map(i=>
+    `<li>${i.t}${i.src?`<span class="src-tag">${i.src}</span>`:''}</li>`).join('');
+  const typeNotes = PT_TYPE_NOTES[S.type] || [];
+  document.getElementById('pt-sub').innerHTML =
+    `<b>📏 この時期の評価：</b>${pt.evals.join('、')}<br>` +
+    `<b>💪 負荷の目安：</b>${pt.intensity}<br>` +
+    `<b>⚠️ ${STROKE_TYPES[S.type]?.name||''}のPTの注意点：</b><br>` + typeNotes.map(x=>'・'+x).join('<br>');
+
+  // Nav buttons
+  document.getElementById('btn-prev-phase').disabled = S.currentPhaseIdx===0;
+  document.getElementById('btn-next-phase').disabled = S.currentPhaseIdx>=phases.length-1;
+
+  // Update timeline highlight
+  renderTimeline();
+  // Re-eval vitals with new vitalCat
+  evalVitals();
+}
+
+function changePhase(dir){
+  const phases = getPhases();
+  const newIdx = S.currentPhaseIdx + dir;
+  if(newIdx<0 || newIdx>=phases.length) return;
+  S.currentPhaseIdx = newIdx;
+  renderCurrentPhase();
+  persist();
+}
+
+// ============================================================
+// CONTRAINDICATIONS
+// ============================================================
+
+function renderContraindications(){
+  const grid = document.getElementById('contra-grid');
+  grid.innerHTML = CONTRA_ITEMS.filter(contraVisible).map(item=>`
+    <div class="contra-item" id="contra-${item.id}" onclick="toggleContra('${item.id}',this)">
+      <input type="checkbox" id="cb-${item.id}" onclick="event.stopPropagation()" onchange="refreshContra('${item.id}')">
+      <span>${item.severe?'🔴':'🟡'} ${item.label}</span>
+    </div>
+  `).join('');
+}
+
+function toggleContra(id, el){
+  const cb = document.getElementById('cb-'+id);
+  cb.checked = !cb.checked;
+  refreshContra(id);
+}
+
+function refreshContra(id){
+  const cb = document.getElementById('cb-'+id);
+  document.getElementById('contra-'+id).classList.toggle('flagged', cb.checked);
+  const anyFlagged = CONTRA_ITEMS.some(item=>document.getElementById('cb-'+item.id)?.checked);
+  const alert = document.getElementById('contra-alert');
+  alert.classList.toggle('show', anyFlagged);
+}
+
+// ============================================================
+// TIMELINE
+// ============================================================
+
+function renderTimeline(){
+  const phases = getPhases();
+  const tl = document.getElementById('main-timeline');
+  tl.innerHTML = phases.map((phase,idx)=>{
+    const cls = idx < S.currentPhaseIdx ? 'done' : idx===S.currentPhaseIdx ? 'current' : 'upcoming';
+    const num = idx < S.currentPhaseIdx ? '✓' : (idx+1);
+    return `<div class="tl-item ${idx===S.currentPhaseIdx?'current':''}">
+      <div class="tl-dot ${cls}">${num}</div>
+      <div class="tl-content">
+        <div class="tl-title">${phase.step}: ${phase.title}</div>
+        <div class="tl-time">${phase.timeframe}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// VITAL TARGETS DISPLAY
+// ============================================================
+
+function renderVitalTargets(){
+  const cat = getVitalCat();
+  const th = VITAL_THRESHOLDS[cat] || VITAL_THRESHOLDS.base;
+  const keys = {sbp:'収縮期血圧',dbp:'拡張期血圧',hr:'心拍数',spo2:'SpO2',temp:'体温',rr:'呼吸数'};
+  const html = Object.entries(keys).map(([k,label])=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:.82rem">
+      <span style="font-weight:700;color:var(--navy)">${label}</span>
+      <span style="color:var(--gray)">${th[k].label}</span>
+    </div>
+  `).join('');
+  document.getElementById('vital-target-display').innerHTML = html +
+    `<div style="font-size:.72rem;color:#94a3b8;margin-top:8px">※ 治療フェーズにより目標値が変わります。フロー画面のSTEPを参照してください。</div>`;
+}
+
+// ============================================================
+// RECORDS
+// ============================================================
+
+function currentPreVitals(){
+  const g = id=>document.getElementById(id).value;
+  return { sbp:g('v-sbp'), dbp:g('v-dbp'), hr:g('v-hr'), spo2:g('v-spo2'), temp:g('v-temp'), rr:g('v-rr') };
+}
+function currentPostVitals(){
+  const g = id=>document.getElementById(id).value;
+  return { sbp:g('post-sbp'), dbp:g('post-dbp'), hr:g('post-hr'), spo2:g('post-spo2') };
+}
+function vitalsText(v){
+  const parts = [];
+  if(v.sbp||v.dbp) parts.push(`BP ${v.sbp||'—'}/${v.dbp||'—'}`);
+  if(v.hr) parts.push(`HR ${v.hr}`);
+  if(v.spo2) parts.push(`SpO2 ${v.spo2}%`);
+  if(v.temp) parts.push(`BT ${v.temp}℃`);
+  if(v.rr) parts.push(`RR ${v.rr}`);
+  return parts.join(' ');
+}
+
+function toggleRecordInput(){
+  const panel = document.getElementById('record-input-panel');
+  panel.classList.toggle('open');
+  if(!panel.classList.contains('open')) return;
+  // 現在のSTEPのPT介入をチェックリストとして出す
+  const phase = getPhases()[S.currentPhaseIdx];
+  const pt = getPtForPhase(phase);
+  document.getElementById('rec-done').innerHTML = pt.items.map((i,idx)=>
+    `<label><input type="checkbox" value="${esc(i.t)}" id="rec-done-${idx}">${esc(i.t)}</label>`).join('') ||
+    '<span style="font-size:.75rem;color:var(--gray)">項目なし</span>';
+  const pre = currentPreVitals();
+  document.getElementById('rec-pre').textContent = vitalsText(pre) || '（フロー画面でバイタル未入力）';
+  updateRehabJudge();
+}
+
+function updateRehabJudge(){
+  const box = document.getElementById('rehab-judge');
+  const res = rehabCheck(currentPreVitals(), currentPostVitals());
+  const anyPost = Object.values(currentPostVitals()).some(v=>v!=='');
+  const anyPre = Object.values(currentPreVitals()).some(v=>v!=='');
+  if(!anyPre && !anyPost){ box.style.display='none'; return; }
+  box.style.display='block';
+  if(!res.length){
+    box.className='judge-box ok';
+    box.textContent='✅ リハ中止基準（日本リハ医学会 安全管理GL）に該当なし';
+  } else {
+    box.className='judge-box ' + (res.some(r=>r[0]==='stop') ? 'stop' : 'warn');
+    box.innerHTML = res.map(r=>(r[0]==='stop'?'⛔ ':'⚠️ ')+esc(r[1])).join('<br>');
+  }
+}
+
+function saveRecord(){
+  const phase = getPhases()[S.currentPhaseIdx];
+  const val = id=>document.getElementById(id).value.trim();
+  const pre = currentPreVitals(), post = currentPostVitals();
+  const done = [...document.querySelectorAll('#rec-done input:checked')].map(c=>c.value);
+  const rec = {
+    time: new Date(),
+    phaseTitle: phase ? `${phase.step}: ${phase.title}` : '—',
+    vitals: pre,
+    post,
+    judge: rehabCheck(pre, post).map(r=>r[1]),
+    done,
+    level: val('rec-level'),
+    minutes: val('rec-min'),
+    s: val('rec-s'),
+    note: val('record-note-input'),
+    a: val('rec-a'),
+    p: val('rec-p'),
+  };
+  const empty = !rec.s && !rec.note && !rec.a && !rec.p && !done.length && !rec.level && !vitalsText(pre) && !vitalsText(post);
+  if(empty){ alert('記録する内容を入力してください'); return; }
+  S.records.unshift(rec);
+  persist();
+  renderRecords();
+  ['rec-s','record-note-input','rec-a','rec-p','rec-min','post-sbp','post-dbp','post-hr','post-spo2'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('rec-level').value='';
+  document.getElementById('record-input-panel').classList.remove('open');
+}
+
+function dateKey(d){
+  const x = new Date(d); x.setMinutes(x.getMinutes()-x.getTimezoneOffset());
+  return x.toISOString().slice(0,10);
+}
+
+// カルテに貼るSOAP文
+function buildSoap(r){
+  const t = new Date(r.time);
+  const lines = [];
+  lines.push(`【PT記録】${t.toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}（発症${elapsedLabel(t)}）`);
+  lines.push(`${STROKE_TYPES[S.type]?.name||''}／${PROTOCOLS[S.treatment]?.name||''}${S.drain?'＋ドレーン':''}　${r.phaseTitle}`);
+  lines.push(`S）${r.s || '特記なし'}`);
+  const o = [];
+  if(r.done?.length) o.push('実施：' + r.done.join('、'));
+  if(r.level || r.minutes) o.push(`離床レベル：${r.level||'—'}${r.minutes?`（${r.minutes}分）`:''}`);
+  const pre = vitalsText(r.vitals||{}), post = vitalsText(r.post||{});
+  if(pre || post) o.push(`バイタル：前 ${pre||'—'} → 後 ${post||'—'}`);
+  const ev = (S.evals||[]).find(e=>e.date===dateKey(t));
+  if(ev) o.push('評価：' + MEASURES.filter(m=>ev.values[m.k]!==undefined).map(m=>`${m.label.replace(/（.*?）/,'')} ${fmtMeasure(m, ev.values[m.k])}`).join('、'));
+  if(r.note) o.push(r.note);
+  lines.push('O）' + (o.length ? o.join('\n　 ') : '特記なし'));
+  const a = [];
+  if(r.a) a.push(r.a);
+  a.push(r.judge?.length ? 'リハ中止基準の該当：' + r.judge.join('／') : 'リハ中止基準（日本リハ医学会）の該当なし');
+  lines.push('A）' + a.join('\n　 '));
+  lines.push('P）' + (r.p || '現行プログラムを継続'));
+  return lines.join('\n');
+}
+
+function elapsedLabel(t){
+  const h = (t.getTime() - S.onsetTime.getTime())/3600000;
+  if(h < 0) return '前';
+  if(h < 48) return `${Math.floor(h)}時間`;
+  return ` Day ${Math.floor(h/24)}`;
+}
+
+async function copySoap(idx){
+  const text = buildSoap(S.records[idx]);
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  const btn = document.getElementById('copy-'+idx);
+  if(btn){ btn.textContent='✓ コピーしました'; setTimeout(()=>btn.textContent='📋 SOAPをコピー（カルテ用）',1500); }
+}
+
+function deleteRecord(idx){
+  if(!confirm('この記録を削除しますか？')) return;
+  S.records.splice(idx,1);
+  persist();
+  renderRecords();
+}
+
+function renderRecords(){
+  const list = document.getElementById('record-list');
+  if(S.records.length===0){
+    list.innerHTML='<div class="empty-records"><div>📋</div>記録がありません</div>';
+    return;
+  }
+  list.innerHTML = S.records.map((r,idx)=>`<div class="record-card">
+      <div class="record-time">${new Date(r.time).toLocaleString('ja-JP')}</div>
+      <div class="record-phase">${esc(r.phaseTitle)}</div>
+      <div class="record-soap">${esc(buildSoap(r).split('\n').slice(2).join('\n'))}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="copy-btn" id="copy-${idx}" onclick="copySoap(${idx})">📋 SOAPをコピー（カルテ用）</button>
+        <button class="copy-btn" style="border-color:#fecaca;color:var(--red)" onclick="deleteRecord(${idx})">削除</button>
+      </div>
+    </div>`).join('');
+}
+
+// ============================================================
+// EVALUATION
+// ============================================================
+
+function renderEvalForm(){
+  document.getElementById('eval-date').value = dateKey(new Date());
+  document.getElementById('eval-form').innerHTML = MEASURES.map(m=>{
+    const input = m.kind==='select'
+      ? `<select id="ev-${m.k}"><option value="">—</option>${m.opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`
+      : `<input type="number" id="ev-${m.k}" min="${m.min}" max="${m.max}" step="${m.step||1}" placeholder="${m.min}〜${m.max}">`;
+    return `<div class="eval-item"><label>${m.label}</label>${input}</div>`;
+  }).join('');
+}
+
+function saveEval(){
+  const date = document.getElementById('eval-date').value;
+  if(!date){ alert('評価日を入力してください'); return; }
+  const values = {};
+  for(const m of MEASURES){
+    const raw = document.getElementById('ev-'+m.k).value;
+    if(raw==='') continue;
+    const v = parseFloat(raw);
+    if(m.kind!=='select' && (v<m.min || v>m.max)){ alert(`${m.label} は ${m.min}〜${m.max} の範囲で入力してください`); return; }
+    values[m.k] = v;
+  }
+  if(!Object.keys(values).length){ alert('評価項目を1つ以上入力してください'); return; }
+  // 同じ日の評価は上書き（入力した項目だけ）
+  const ex = S.evals.find(e=>e.date===date);
+  if(ex) Object.assign(ex.values, values);
+  else S.evals.push({ date, values });
+  S.evals.sort((a,b)=>a.date.localeCompare(b.date));
+  persist();
+  renderEvalForm();
+  renderEvalHistory();
+  renderEvalDue();
+}
+
+function deleteEval(date){
+  if(!confirm(`${date} の評価を削除しますか？`)) return;
+  S.evals = S.evals.filter(e=>e.date!==date);
+  persist(); renderEvalHistory(); renderEvalDue();
+}
+
+function renderEvalHistory(){
+  const wrap = document.getElementById('eval-history');
+  if(!S.evals.length){ wrap.innerHTML='<div class="hint">まだ評価がありません</div>'; return; }
+  const evs = S.evals.slice(-6);
+  const used = MEASURES.filter(m=>S.evals.some(e=>e.values[m.k]!==undefined));
+  const head = `<tr><th>項目</th>${evs.map(e=>`<th>${e.date.slice(5).replace('-','/')}<br><a href="#" style="font-size:.6rem;color:var(--red)" onclick="deleteEval('${e.date}');return false">削除</a></th>`).join('')}<th>変化</th></tr>`;
+  const rows = used.map(m=>{
+    const vals = S.evals.map(e=>e.values[m.k]).filter(v=>v!==undefined);
+    const first = vals[0], last = vals[vals.length-1];
+    let chg = '';
+    if(vals.length>=2 && first!==last){
+      const better = m.lowerBetter ? last<first : last>first;
+      const d = +(last-first).toFixed(1);
+      chg = `<span class="${better?'chg-up':'chg-down'}">${d>0?'+':''}${d} ${better?'▲':'▼'}</span>`;
+    }
+    const interp = m.interp && last!==undefined ? m.interp(last) : '';
+    return `<tr><td>${m.label.replace(/（.*?）/,'')}</td>${evs.map(e=>`<td>${e.values[m.k]!==undefined?esc(fmtMeasure(m,e.values[m.k])):'—'}</td>`).join('')}<td>${chg}${interp?`<div class="interp">${interp}</div>`:''}</td></tr>`;
+  }).join('');
+  wrap.innerHTML = `<table class="eval-table">${head}${rows}</table>
+    <div style="font-size:.68rem;color:#94a3b8;margin-top:6px">▲改善 ▼悪化（10m歩行・TUG・mRSは小さいほど改善）。直近6回を表示。目安の判定は参考値です。</div>`;
+}
+
+function renderEvalDue(){
+  const box = document.getElementById('eval-due');
+  const today = dateKey(new Date());
+  const last = S.evals[S.evals.length-1];
+  let status;
+  if(!last){
+    status = `<div class="due-box" style="background:var(--yellow-bg);color:#92400e">⚠️ 初期評価が未入力です（リハ開始時に実施）</div>`;
+  } else {
+    const days = Math.round((new Date(today) - new Date(last.date))/86400000);
+    const next = new Date(last.date); next.setDate(next.getDate()+7);
+    const overdue = days>=7;
+    status = `<div class="due-box" style="background:${overdue?'var(--yellow-bg)':'var(--green-bg)'};color:${overdue?'#92400e':'var(--green)'}">
+      ${overdue?'⚠️':'✅'} 前回の評価：${last.date}（${days}日前）／ 次回の目安：${dateKey(next)}</div>`;
+  }
+  const phase = getPhases()[S.currentPhaseIdx];
+  const pt = getPtForPhase(phase);
+  box.innerHTML = status + `<div style="font-size:.78rem;line-height:1.8;color:#374151">
+    ・<b>初期評価</b>：リハ開始時（発症48〜72時間以内が目安）<br>
+    ・<b>再評価</b>：1週間ごと、STEPが変わったとき、状態が変化したとき<br>
+    ・<b>最終評価</b>：転院・退院前<br>
+    ・<b>今のSTEPで勧める評価</b>：${pt.evals.join('、')}</div>`;
+}
+
+// ============================================================
+// REFERENCE
+// ============================================================
+
+function refBox(title, body){
+  return `<div style="background:var(--light);border-radius:8px;padding:12px;margin-bottom:8px">
+    <div style="font-weight:700;color:var(--blue);margin-bottom:4px">${title}</div>${body}</div>`;
+}
+
+function renderRefDisease(){
+  const caution = `<div style="margin-top:12px;padding:10px 12px;background:#fef3c7;border-radius:8px;font-size:.75rem;color:#78350f">
+    ⚠️ 本アプリは臨床補助ツールです。血圧目標・離床時期は一般的な目安です。個々の患者の状態・施設プロトコル・担当医の指示を最優先してください。</div>`;
+  const wrap = (title, boxes) => `<div style="font-size:.82rem;line-height:1.9;color:#374151">
+    <div style="font-weight:800;color:var(--navy);margin-bottom:8px">📖 ${title}</div>${boxes}${caution}</div>`;
+
+  if(S.type==='ich'){
+    document.getElementById('ref-content').innerHTML = wrap('脳出血の参照ガイドライン・エビデンス',
+      refBox('1. 脳卒中治療ガイドライン2021〔改訂2023〕（日本脳卒中学会）脳出血',
+        '急性期はできるだけ早期に収縮期血圧140 mmHg未満へ降圧し、7日間維持することを考慮してよい。抗凝固薬関連の脳出血では速やかな中和を行う。') +
+      refBox('2. AHA/ASA 2022 Guideline for the Management of Patients With Spontaneous ICH',
+        'SBP 150〜220 mmHgの軽症〜中等症例では140 mmHgを目標とした降圧が安全。130 mmHg未満への過度な降圧は避ける。発症24時間以内の高強度な早期離床は推奨されず、24〜48時間以降の離床開始を考慮する。') +
+      refBox('3. INTERACT2（NEJM 2013）／ ATACH-2（NEJM 2016）',
+        '急性期の積極的降圧（目標SBP 140未満）の安全性を示した。一方、過度な降圧（110〜139 mmHg を目標とした群）では腎障害等の有害事象が増加した。') +
+      refBox('4. 血腫増大と浮腫',
+        '血腫増大は発症6時間以内に多く、24時間以内まで起こり得る。血腫周囲浮腫は数日〜2週間かけて増大することがある。離床は再検CTで血腫の安定を確認してから開始する。')
+    );
+    return;
+  }
+
+  if(S.type==='sah'){
+    document.getElementById('ref-content').innerHTML = wrap('くも膜下出血の参照ガイドライン・エビデンス',
+      refBox('1. 脳卒中治療ガイドライン2021〔改訂2023〕（日本脳卒中学会）くも膜下出血',
+        '再出血予防のため、発症直後は安静・鎮痛・鎮静と降圧（収縮期160 mmHg未満が目安）を行う。破裂脳動脈瘤はできるだけ早期（72時間以内）に処置する。') +
+      refBox('2. AHA/ASA 2023 Guideline for the Management of Patients With Aneurysmal SAH',
+        '動脈瘤処置後は正常循環血液量（normovolemia）を保ち、低血圧を避ける。予防的な過剰輸液（hypervolemia）は推奨されない。脳血管攣縮・遅発性脳虚血は発症4〜14日に起こりやすく、神経所見の頻回な評価が重要。') +
+      refBox('3. Karic T, et al. J Neurosurg 2017（早期離床とくも膜下出血）',
+        '動脈瘤処置後の早期離床プロトコルの導入で、重度の脳血管攣縮が減少し、安全に離床を進められたと報告。') +
+      refBox('4. 合併症のポイント',
+        '低Na血症（中枢性塩類喪失）・脱水は攣縮による脳虚血を悪化させる。クラゾセンタン投与中は体液貯留・肺水腫に注意。数週〜数か月後の正常圧水頭症（歩行障害・認知低下・尿失禁）にも注意する。')
+    );
+    return;
+  }
+
+  document.getElementById('ref-content').innerHTML = `
+    <div style="font-size:.82rem;line-height:1.9;color:#374151">
+      <div style="font-weight:800;color:var(--navy);margin-bottom:8px">📖 参照ガイドライン・エビデンス</div>
+      <div style="background:var(--light);border-radius:8px;padding:12px;margin-bottom:8px">
+        <div style="font-weight:700;color:var(--blue);margin-bottom:4px">1. 脳卒中治療ガイドライン2021（日本脳卒中学会）</div>
+        第6章「リハビリテーション」：急性期リハビリテーション（早期離床）を症状安定後できるだけ早期に開始することを推奨（推奨グレードB）。超早期・高頻度・高強度の離床は推奨しない。
+      </div>
+      <div style="background:var(--light);border-radius:8px;padding:12px;margin-bottom:8px">
+        <div style="font-weight:700;color:var(--blue);margin-bottom:4px">2. AVERT Trial（Lancet 2015 / NEJM 2015 correction）</div>
+        Very Early Rehabilitation Trial：発症後24時間以内の超早期・高頻度・高強度離床は3ヵ月後の転帰を悪化させる（OR 0.73）。一方で標準的な早期離床（24〜48時間以内）は有益。離床開始は適切な強度・頻度で。
+      </div>
+      <div style="background:var(--light);border-radius:8px;padding:12px;margin-bottom:8px">
+        <div style="font-weight:700;color:var(--blue);margin-bottom:4px">3. AHA/ASA 2019 Guidelines for Early Management of Acute Ischemic Stroke</div>
+        rt-PA後の血圧管理（SBP < 180 / DBP < 105 mmHg を24時間維持）。24〜48時間後に離床を開始することは合理的（ClassIIa, Level B-NR）。
+      </div>
+      <div style="background:var(--light);border-radius:8px;padding:12px;margin-bottom:8px">
+        <div style="font-weight:700;color:var(--blue);margin-bottom:4px">4. ESO Early Rehabilitation Guidelines 2022</div>
+        発症後24〜48時間以内の離床開始を推奨。ただし超早期（< 24h）高強度は避ける。
+      </div>
+      <div style="background:var(--light);border-radius:8px;padding:12px">
+        <div style="font-weight:700;color:var(--blue);margin-bottom:4px">5. 日本脳卒中学会 機械的血栓回収療法適正使用指針（2023年改訂）</div>
+        血栓回収術後の穿刺部管理・離床タイミング・過灌流症候群への対応。
+      </div>
+      <div style="margin-top:12px;padding:10px 12px;background:#fef3c7;border-radius:8px;font-size:.75rem;color:#78350f">
+        ⚠️ 本アプリは臨床補助ツールです。個々の患者の状態・施設プロトコル・担当医の指示を最優先してください。
+      </div>
+    </div>`;
+}
+
+
+// 理学療法・リハビリテーションの参照（全病型共通）
+function renderRef(){
+  renderRefDisease();
+  document.getElementById('ref-content').insertAdjacentHTML('beforeend', `
+    <div style="font-size:.82rem;line-height:1.9;color:#374151;margin-top:16px">
+      <div style="font-weight:800;color:var(--teal);margin-bottom:8px">🦵 理学療法・リハビリテーションの参照</div>
+      ${refBox('1. 脳卒中治療ガイドライン2021〔改訂2023〕 リハビリテーション',
+        '十分なリスク管理のもとに、早期座位・立位、装具を用いた早期歩行訓練、摂食・嚥下訓練、セルフケア訓練などを含む積極的なリハビリテーションを、発症後できるだけ早期から行うことが勧められる（推奨度A）。')}
+      ${refBox('2. 理学療法ガイドライン 第2版（日本理学療法士協会, 2021）脳卒中',
+        '急性期の早期離床、課題指向型練習、下肢装具を用いた歩行練習、バランス練習などのクリニカルクエスチョンを扱う。推奨の強さは原典で確認する。')}
+      ${refBox('3. AHA/ASA 2016 Guidelines for Adult Stroke Rehabilitation and Recovery',
+        '歩行障害には集中的・反復的な課題指向型の移動練習（Class I）、改善可能な歩行障害には短下肢装具（Class I）、バランス練習（Class IIa）。発症24時間以内の高用量・超早期離床は推奨しない（Class III）。')}
+      ${refBox('4. 日本リハビリテーション医学会 安全管理・推進のためのガイドライン 第2版（2018）',
+        '<b>積極的なリハを実施しない：</b>安静時 HR 40未満または120超、SBP 70未満または200超、DBP 120超、体温38℃以上、SpO2 90%以下、安静時の胸痛・著しい不整脈など。<br><b>途中で中止：</b>HR 140超、SBP 40 mmHg以上またはDBP 20 mmHg以上の上昇、中等度以上の呼吸困難・めまい・嘔気・狭心痛・頭痛・強い疲労感、意識状態の悪化など。<br>※記録タブの「実施後バイタル」を入れると自動で判定します。')}
+      ${refBox('5. 評価指標の目安',
+        'BBS 45点以下：転倒リスク／TUG 13.5秒以上：転倒リスク（地域高齢者の基準）／10m歩行速度 0.4 m/s未満：屋内、0.4〜0.8：限られた屋外、0.8以上：屋外歩行（Perry ら 1995）／FAC 4以上：監視なしで平地歩行可。')}
+      <div style="font-size:.7rem;color:#94a3b8">推奨度の表記は要点のみです。正式な推奨文・推奨度は各ガイドラインの原典を確認してください。</div>
+    </div>`);
+}
+
+// ============================================================
+// TABS
+// ============================================================
+
+function switchTab(id, btn){
+  document.querySelectorAll('.tab-content').forEach(el=>el.style.display='none');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).style.display='block';
+  btn.classList.add('active');
+  if(id==='tab-timeline'){ renderTimeline(); renderVitalTargets(); }
+  if(id==='tab-records'){ renderRecords(); }
+  if(id==='tab-eval'){ renderEvalForm(); renderEvalHistory(); renderEvalDue(); }
+}
+</script>
+<script>
+// オフライン用キャッシュ（https で開いたときだけ）
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+// 保存データがブラウザに自動削除されないよう依頼する
+if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+</script>
+</body>
+</html>
